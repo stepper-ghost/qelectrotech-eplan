@@ -16557,6 +16557,409 @@ Ignorées : %3</translation>
     </message>
 </context>
 <context>
+    <name>Panel3D</name>
+    <message>
+        <location filename="../sources/panel/panel3d.cpp" line="649"/>
+        <source>Built without Open CASCADE: devices with a STEP model are shown as boxes.</source>
+        <translation type="unfinished">Compilé sans Open CASCADE : les appareils avec un modèle STEP sont affichés comme des boîtes.</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3d.cpp" line="652"/>
+        <source>%1: %2</source>
+        <translation type="unfinished">%1 : %2</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3d.cpp" line="657"/>
+        <source>%1: no depth given, shown %2 mm deep</source>
+        <translation type="unfinished">%1 : aucune profondeur indiquée, affiché avec %2 mm de profondeur</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3d.cpp" line="761"/>
+        <source>There is nothing to export: the folio has no mounting surface.</source>
+        <translation type="unfinished">Il n&apos;y a rien à exporter : le folio n&apos;a pas de surface de montage.</translation>
+    </message>
+</context>
+<context>
+    <name>Panel3DDialog</name>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="149"/>
+        <source>%1°</source>
+        <comment>angles about x, y, z</comment>
+        <translation type="unfinished">%1°</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="150"/>
+        <source>automatic (%1)</source>
+        <translation type="unfinished">automatique (%1)</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1018"/>
+        <source>3D view of the cabinet layout</source>
+        <translation type="unfinished">Vue 3D de l&apos;implantation de l&apos;armoire</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1035"/>
+        <source>Iso</source>
+        <translation type="unfinished">Iso</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1035"/>
+        <source>Isometric view</source>
+        <translation type="unfinished">Vue isométrique</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1036"/>
+        <source>Front</source>
+        <translation type="unfinished">Face</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1036"/>
+        <source>View from the front</source>
+        <translation type="unfinished">Vue de face</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1037"/>
+        <source>Top</source>
+        <translation type="unfinished">Dessus</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1037"/>
+        <source>View from above</source>
+        <translation type="unfinished">Vue de dessus</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1038"/>
+        <source>Fit</source>
+        <translation type="unfinished">Ajuster</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1038"/>
+        <source>Show the whole scene</source>
+        <translation type="unfinished">Afficher toute la scène</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1040"/>
+        <source>Refresh</source>
+        <translation type="unfinished">Actualiser</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1040"/>
+        <source>Read the layout of the folio again</source>
+        <translation type="unfinished">Relire l&apos;implantation du folio</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1043"/>
+        <source>Export glTF...</source>
+        <translation type="unfinished">Exporter en glTF...</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1043"/>
+        <source>Save the scene as glTF (.glb) for a 3D viewer or a CAD program</source>
+        <translation type="unfinished">Enregistrer la scène en glTF (.glb) pour une visionneuse 3D ou un logiciel de CAO</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1107"/>
+        <location filename="../sources/panel/panel3dview.cpp" line="1435"/>
+        <source>Align STEP model</source>
+        <translation type="unfinished">Orienter le modèle STEP</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1132"/>
+        <source>Turn by 90°</source>
+        <translation type="unfinished">Tourner de 90°</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1136"/>
+        <source>X</source>
+        <translation type="unfinished">X</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1136"/>
+        <source>Y</source>
+        <translation type="unfinished">Y</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1136"/>
+        <source>Z</source>
+        <translation type="unfinished">Z</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1137"/>
+        <source>across the layout</source>
+        <translation type="unfinished">en travers de l&apos;implantation</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1137"/>
+        <source>up the layout</source>
+        <translation type="unfinished">vers le haut de l&apos;implantation</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1137"/>
+        <source>out of the layout, towards you</source>
+        <translation type="unfinished">hors de l&apos;implantation, vers vous</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1144"/>
+        <source>The %1 axis: %2</source>
+        <translation type="unfinished">L&apos;axe %1 : %2</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1151"/>
+        <source>+90°</source>
+        <translation type="unfinished">+90°</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1151"/>
+        <source>−90°</source>
+        <translation type="unfinished">−90°</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1154"/>
+        <source>Turn the model about %1 the way the arrows of its ring point (key %1)</source>
+        <translation type="unfinished">Tourner le modèle autour de %1 dans le sens des flèches de son anneau (touche %1)</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1155"/>
+        <source>Turn the model about %1 against the arrows of its ring (Shift+%1)</source>
+        <translation type="unfinished">Tourner le modèle autour de %1 contre les flèches de son anneau (Maj+%1)</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1165"/>
+        <source>Pick the front face</source>
+        <translation type="unfinished">Choisir la face avant</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1169"/>
+        <source>Then click the face of the model that should look to the front of the cabinet: the model is turned so, and about the front so it fits its footprint best</source>
+        <translation type="unfinished">Cliquez ensuite sur la face du modèle qui doit regarder vers l&apos;avant de l&apos;armoire : le modèle est tourné ainsi, puis autour de la face avant pour s&apos;ajuster au mieux à son emprise</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1176"/>
+        <source>Place face on plate (F)</source>
+        <translation type="unfinished">Poser une face sur la plaque (F)</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1180"/>
+        <source>Then click the face of the model that lies on the mounting plate or the DIN rail: the model is turned so, and about it so it fits its footprint best</source>
+        <translation type="unfinished">Cliquez ensuite sur la face du modèle qui repose sur la plaque de montage ou le rail DIN : le modèle est tourné ainsi, puis autour de cette face pour s&apos;ajuster au mieux à son emprise</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1189"/>
+        <source>Rotation</source>
+        <translation type="unfinished">Rotation</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1205"/>
+        <source>The turn about %1 of the layout; the model is turned about x first, then y, then z</source>
+        <translation type="unfinished">La rotation autour de %1 de l&apos;implantation ; le modèle est tourné d&apos;abord autour de x, puis de y, puis de z</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1223"/>
+        <source>Drag a ring to turn freely: between the dashed circles it snaps to 45°, on the scale just outside the ring to 5°.</source>
+        <translation type="unfinished">Faites glisser un anneau pour tourner librement : entre les cercles en pointillés, il tourne par pas de 45°, sur la graduation juste à l&apos;extérieur de l&apos;anneau, par pas de 5°.</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1230"/>
+        <source>Shift</source>
+        <translation type="unfinished">Décalage</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1243"/>
+        <source> mm</source>
+        <translation type="unfinished"> mm</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1257"/>
+        <source>Or Ctrl + drag the model, or the arrow keys and Page Up/Down (Shift: 10 mm, Ctrl: 0.1 mm).</source>
+        <translation type="unfinished">Ou Ctrl + glisser le modèle, ou les flèches et Page préc./suiv. (Maj : 10 mm, Ctrl : 0,1 mm).</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1280"/>
+        <source>Automatic</source>
+        <translation type="unfinished">Automatique</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1283"/>
+        <source>Turn the model to fit its footprint again and take the shift away</source>
+        <translation type="unfinished">Tourner de nouveau le modèle pour l&apos;ajuster à son emprise et supprimer le décalage</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1294"/>
+        <source>Undo</source>
+        <translation type="unfinished">Annuler</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1298"/>
+        <source>Take back the last turn or shift made here (Ctrl+Z in the view)</source>
+        <translation type="unfinished">Annuler la dernière rotation ou le dernier décalage fait ici (Ctrl+Z dans la vue)</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1302"/>
+        <source>Redo</source>
+        <translation type="unfinished">Refaire</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1306"/>
+        <source>Make the step taken back again (Ctrl+Y in the view)</source>
+        <translation type="unfinished">Refaire l&apos;étape annulée (Ctrl+Y dans la vue)</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1316"/>
+        <location filename="../sources/panel/panel3dview.cpp" line="1439"/>
+        <source>Discard</source>
+        <translation type="unfinished">Abandonner</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1319"/>
+        <source>Show every model as the project has it again</source>
+        <translation type="unfinished">Afficher de nouveau chaque modèle tel qu&apos;il est dans le projet</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1321"/>
+        <location filename="../sources/panel/panel3dview.cpp" line="1376"/>
+        <location filename="../sources/panel/panel3dview.cpp" line="1438"/>
+        <source>Apply</source>
+        <translation type="unfinished">Appliquer</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1324"/>
+        <source>Keep the alignment in the project (step_orientation or step_rotation, and step_offset), one undo step</source>
+        <translation type="unfinished">Garder l&apos;orientation dans le projet (step_orientation ou step_rotation, et step_offset), en une seule étape d&apos;annulation</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1341"/>
+        <source>%1 has no STEP model.</source>
+        <translation type="unfinished">%1 n&apos;a pas de modèle STEP.</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1345"/>
+        <source>Click a device with a STEP model in the view to turn and shift its model. Cabinet layout &gt; Assign STEP model... gives a device one.</source>
+        <translation type="unfinished">Cliquez sur un appareil avec un modèle STEP dans la vue pour tourner et décaler son modèle. Cabinet layout &gt; Assign STEP model... en donne un à un appareil.</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1347"/>
+        <source>This build reads no STEP models (built without Open CASCADE).</source>
+        <translation type="unfinished">Cette version ne lit pas les modèles STEP (compilée sans Open CASCADE).</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1353"/>
+        <source>%1 – %2</source>
+        <translation type="unfinished">%1 – %2</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1354"/>
+        <source>Click a ring to turn the model by 90° the way its arrows point, Shift + click the other way.</source>
+        <translation type="unfinished">Cliquez sur un anneau pour tourner le modèle de 90° dans le sens de ses flèches, Maj + clic dans l&apos;autre sens.</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1364"/>
+        <source>Model: %1 × %2 × %3 mm&lt;br&gt;Footprint: %4 × %5 mm&lt;br&gt;Orientation: %6</source>
+        <translation type="unfinished">Modèle : %1 × %2 × %3 mm&lt;br&gt;Emprise : %4 × %5 mm&lt;br&gt;Orientation : %6</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1369"/>
+        <source>Width and height do not match the footprint: turn the model, or check width_mm and height_mm.</source>
+        <translation type="unfinished">La largeur et la hauteur ne correspondent pas à l&apos;emprise : tournez le modèle ou vérifiez width_mm et height_mm.</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1376"/>
+        <source>Apply (%1)</source>
+        <translation type="unfinished">Appliquer (%1)</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../sources/panel/panel3dview.cpp" line="1410"/>
+        <source>Align %n STEP model(s)</source>
+        <translation type="unfinished">
+            <numerusform>Orienter %n modèle STEP</numerusform>
+            <numerusform>Orienter %n modèles STEP</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../sources/panel/panel3dview.cpp" line="1436"/>
+        <source>The alignment of %n STEP model(s) is not applied yet.</source>
+        <translation type="unfinished">
+            <numerusform>L&apos;orientation de %n modèle STEP n&apos;est pas encore appliquée.</numerusform>
+            <numerusform>L&apos;orientation de %n modèles STEP n&apos;est pas encore appliquée.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1468"/>
+        <source>This folio has no mounting surface (Cabinet layout &gt; Insert mounting surface).</source>
+        <translation type="unfinished">Ce folio n&apos;a pas de surface de montage (Cabinet layout &gt; Insert mounting surface).</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../sources/panel/panel3dview.cpp" line="1470"/>
+        <source>%n bodies; a click selects the part on the folio.</source>
+        <translation type="unfinished">
+            <numerusform>%n corps ; un clic sélectionne la pièce sur le folio.</numerusform>
+            <numerusform>%n corps ; un clic sélectionne la pièce sur le folio.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../sources/panel/panel3dview.cpp" line="1474"/>
+        <source>... and %n more</source>
+        <translation type="unfinished">
+            <numerusform>... et %n de plus</numerusform>
+            <numerusform>... et %n de plus</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1484"/>
+        <location filename="../sources/panel/panel3dview.cpp" line="1488"/>
+        <location filename="../sources/panel/panel3dview.cpp" line="1494"/>
+        <source>Export 3D view</source>
+        <translation type="unfinished">Exporter la vue 3D</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1485"/>
+        <source>This folio has no mounting surface: there is nothing to export.</source>
+        <translation type="unfinished">Ce folio n&apos;a pas de surface de montage : il n&apos;y a rien à exporter.</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="1489"/>
+        <source>glTF binary (*.glb)</source>
+        <translation type="unfinished">glTF binaire (*.glb)</translation>
+    </message>
+</context>
+<context>
+    <name>Panel3DWidget</name>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="167"/>
+        <source>Drag: turn, right drag: move, wheel: zoom, click: select on the folio</source>
+        <translation type="unfinished">Glisser : tourner, glisser avec le bouton droit : déplacer, molette : zoomer, clic : sélectionner sur le folio</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="245"/>
+        <source>Nothing to show</source>
+        <translation type="unfinished">Rien à afficher</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="659"/>
+        <source>snaps to 45°</source>
+        <translation type="unfinished">par pas de 45°</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="659"/>
+        <source>snaps to 5°</source>
+        <translation type="unfinished">par pas de 5°</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="659"/>
+        <source>free</source>
+        <translation type="unfinished">libre</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="719"/>
+        <source>Click the face of the model that looks to the front (Esc: cancel)</source>
+        <translation type="unfinished">Cliquez sur la face du modèle qui regarde vers l&apos;avant (Échap : annuler)</translation>
+    </message>
+    <message>
+        <location filename="../sources/panel/panel3dview.cpp" line="720"/>
+        <source>Click the face of the model that lies on the mounting plate (Esc: cancel)</source>
+        <translation type="unfinished">Cliquez sur la face du modèle qui repose sur la plaque de montage (Échap : annuler)</translation>
+    </message>
+</context>
+<context>
     <name>PartArc</name>
     <message>
         <location filename="../sources/editor/graphicspart/partarc.cpp" line="414"/>
