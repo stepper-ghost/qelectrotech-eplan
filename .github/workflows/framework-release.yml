@@ -55,9 +55,11 @@ jobs:
           cache: true
       - name: Build and test (Debug)
         run: |
-          cmake -S . -B build-test -G Ninja -DCMAKE_BUILD_TYPE=Debug -DPACKAGE_TESTS=ON -DBUILD_WITH_KF=OFF
+          # the tests never look for updates
+          cmake -S . -B build-test -G Ninja -DCMAKE_BUILD_TYPE=Debug -DPACKAGE_TESTS=ON -DBUILD_WITH_KF=OFF \
+            -DQET_UPDATE_REPOSITORY=
           cmake --build build-test --parallel
-          xvfb-run -a ctest --test-dir build-test --output-on-failure --timeout 600
+          QET_NO_UPDATE_CHECK=1 xvfb-run -a ctest --test-dir build-test --output-on-failure --timeout 600
       - name: Build (Release)
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \

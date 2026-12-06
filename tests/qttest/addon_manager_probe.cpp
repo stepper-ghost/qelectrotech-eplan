@@ -69,7 +69,10 @@ int main(int argc, char **argv)
 		QStringList names;
 		for (int i = 0; i < list->count(); ++i) names << list->item(i)->text();
 		std::printf("  %s\n", qPrintable(names.join(QStringLiteral(" | "))));
-		check(list->count() >= 3, "the three reference add-ons are listed");
+			// the reference add-ons of this edition (misc/addons)
+		const int expected = int(QDir(addons).entryList(QDir::Dirs | QDir::NoDotAndDotDot).count());
+		std::printf("expected: %d\n", expected);
+		check(expected >= 1 && list->count() >= expected, "the reference add-ons are listed");
 
 		tabs->setCurrentIndex(0);
 		for (int i = 0; i < list->count(); ++i) {
@@ -93,7 +96,7 @@ int main(int argc, char **argv)
 		waitFor([&] {return offers && offers->topLevelItemCount() > 0;}, 20000);
 		for (QLabel *l : tabs->widget(1)->findChildren<QLabel *>())
 			std::printf("state: %s\n", qPrintable(l->text()));
-		check(offers && offers->topLevelItemCount() >= 3, "the repository offers the reference add-ons");
+		check(offers && offers->topLevelItemCount() >= expected, "the repository offers the reference add-ons");
 		std::printf("offered: %d\n", offers->topLevelItemCount());
 		for (int i = 0; i < offers->topLevelItemCount(); ++i) {
 			const QTreeWidgetItem *it = offers->topLevelItem(i);

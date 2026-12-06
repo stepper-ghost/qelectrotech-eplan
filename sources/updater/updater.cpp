@@ -151,7 +151,8 @@ QUrl Updater::apiUrl() const
 
 void Updater::startup(QWidget *parent)
 {
-	if (!available()) return;
+		// test runs and unattended use: no question at start
+	if (!available() || qEnvironmentVariableIsSet("QET_NO_UPDATE_CHECK")) return;
 	showLastResult(parent);
 	if (checkAtStart()) check(parent, true);
 }
@@ -363,6 +364,16 @@ bool Updater::startHelper(const UpdateRelease &release, const QString &package,
 		QStringLiteral("--build"), QString::number(release.build)};
 	if (p.kind == QLatin1String("zip")) args << QStringLiteral("--executable") << p.executable;
 	args << QStringLiteral("--") << projects;
-	if (!QProcess::startDetached(copy, args, workDir())) { *why = tr("cannot start %1").arg(copy); return false; }
+		// detached, without QElectroTech's output channels: whoever
+		// started QElectroTech sees it end and does not wait for the
+		// helper
+	QProcess helper_process;
+	helper_process.setProgram(copy);
+	helper_process.setArguments(args);
+	helper_process.setWorkingDirectory(workDir());
+	helper_process.setStandardInputFile(QProcess::nullDevice());
+	helper_process.setStandardOutputFile(workDir() + QStringLiteral("/helper.log"));
+	helper_process.setStandardErrorFile(workDir() + QStringLiteral("/helper.log"), QIODevice::Append);
+	if (!helper_process.startDetached()) { *why = tr("cannot start %1").arg(copy); return false; }
 	return true;
 }

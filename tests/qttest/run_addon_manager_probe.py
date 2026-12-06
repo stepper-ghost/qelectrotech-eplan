@@ -28,8 +28,9 @@ repo = output / 'repo'
 repo.mkdir(parents=True, exist_ok=True)
 tool = root / 'tools' / 'addons' / 'make_index.py'
 zips = []
-for name in ('hello-world', 'label-printing', 'step-importer'):
-    out = subprocess.run([sys.executable, str(tool), 'pack', str(root / 'misc' / 'addons' / name), str(repo)],
+# every reference add-on of this edition (misc/addons/*/qet-addon.json)
+for manifest in sorted((root / 'misc' / 'addons').glob('*/qet-addon.json')):
+    out = subprocess.run([sys.executable, str(tool), 'pack', str(manifest.parent), str(repo)],
                          check=True, capture_output=True, text=True).stdout.strip()
     zips.append(out)
 index = subprocess.run([sys.executable, str(tool), 'index'] + zips, check=True, capture_output=True, text=True).stdout

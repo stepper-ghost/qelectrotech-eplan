@@ -46,7 +46,8 @@ No server of our own is needed.
 
 ## In the program
 
-* At start, if the build has an update source and "Check for updates at
+* At start (not when the environment has `QET_NO_UPDATE_CHECK`, as in
+  test runs), if the build has an update source and "Check for updates at
   start" is on (the default in such a build), a quiet check runs. Help >
   Check for updates... checks at any time.
 * A newer build shows its number, version and changes (the release

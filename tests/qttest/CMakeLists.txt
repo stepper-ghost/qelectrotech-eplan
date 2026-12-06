@@ -3203,6 +3203,16 @@ if(Python3_Interpreter_FOUND AND NOT WIN32)
     COMMAND ${Python3_EXECUTABLE} ${QET_DIR}/tests/updater/run_helper_test.py
       $<TARGET_FILE:qet-updater>)
 endif()
+# the updater inside QElectroTech against a release served over HTTPS
+# (tests/updater/run_update_flow.py runs it; alone it is skipped)
+qet_add_app_test(tst_updateflow tst_updateflow.cpp)
+if(Python3_Interpreter_FOUND AND NOT WIN32)
+  add_test(NAME updater_flow
+    COMMAND ${Python3_EXECUTABLE} ${QET_DIR}/tests/updater/run_update_flow.py
+      $<TARGET_FILE:tst_updateflow> $<TARGET_FILE:qet-updater>)
+  set_tests_properties(updater_flow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 600
+    SKIP_RETURN_CODE 77)
+endif()
 
 # Every test runs without a display server of its own: a test that set no
 # platform gets the offscreen one too. Under xvfb the xcb plugin needs the

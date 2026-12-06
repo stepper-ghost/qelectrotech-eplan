@@ -20,6 +20,7 @@
 
 #include <QHash>
 #include <QJsonObject>
+#include <QMetaType>
 #include <QString>
 #include <QUrl>
 
@@ -78,5 +79,7 @@ struct UpdateRelease
 		/// the package for this computer, or nullptr
 	const Package *package() const;
 };
+
+Q_DECLARE_METATYPE(UpdateRelease)
 
 #endif // UPDATEMANIFEST_H

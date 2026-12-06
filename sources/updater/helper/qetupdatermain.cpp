@@ -84,6 +84,14 @@ namespace {
 #else
 		for (int i = 0; i < seconds * 10; ++i) {
 			if (kill(pid_t(pid), 0) != 0) return true;
+				// ended, its parent has not collected it yet (Linux)
+			std::ifstream stat("/proc/" + std::to_string(pid) + "/stat");
+			std::string line;
+			if (stat && std::getline(stat, line)) {
+				const size_t close = line.rfind(')');
+				if (close != std::string::npos && close + 2 < line.size() && line[close + 2] == 'Z')
+					return true;
+			}
 			std::this_thread::sleep_for(std::chrono::milliseconds(100));
 		}
 		return false;
