@@ -151,6 +151,34 @@ class TestUpdater : public QObject
 		QVERIFY(!UpdateRelease::parse(release(), m2, QStringLiteral("o/r"), &error).valid);
 	}
 
+	void newestBuild()
+	{
+		auto rel = [](const QString &tag, bool manifest, bool draft = false, bool pre = false) {
+			QJsonArray assets;
+			if (manifest)
+				assets << QJsonObject{{QStringLiteral("name"), QStringLiteral("qet-update.json")},
+						      {QStringLiteral("browser_download_url"), QStringLiteral("https://x/") + tag}};
+			return QJsonObject{{QStringLiteral("tag_name"), tag}, {QStringLiteral("draft"), draft},
+					   {QStringLiteral("prerelease"), pre}, {QStringLiteral("assets"), assets}};
+		};
+			// GitHub lists newest first; nightlies, drafts,
+			// pre-releases and releases without a manifest are not builds
+		const QJsonArray list{rel(QStringLiteral("nightly-qt6"), false), rel(QStringLiteral("build-50"), true, true),
+				      rel(QStringLiteral("build-45"), true, false, true), rel(QStringLiteral("build-44"), false),
+				      rel(QStringLiteral("build-9"), true), rel(QStringLiteral("build-42"), true),
+				      rel(QStringLiteral("nightly"), true)};
+		QCOMPARE(UpdateRelease::newestBuild(list).value(QStringLiteral("tag_name")).toString(), QStringLiteral("build-42"));
+		QVERIFY(UpdateRelease::newestBuild(QJsonArray{rel(QStringLiteral("nightly-qt6"), true)}).isEmpty());
+		QCOMPARE(UpdateRelease::tagBuild(QStringLiteral("build-12430")), 12430);
+		QCOMPARE(UpdateRelease::tagBuild(QStringLiteral("build-12x")), 0);
+			// a manifest of another build in a release
+		QString error;
+		QJsonObject m = manifest();
+		m.insert(QStringLiteral("build"), 41);
+		QVERIFY(!UpdateRelease::parse(release(), m, QStringLiteral("o/r"), &error).valid);
+		QVERIFY(error.contains(QStringLiteral("build-42")));
+	}
+
 	void platformKey()
 	{
 		const QString key = UpdateRelease::platformKey();

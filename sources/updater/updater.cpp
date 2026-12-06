@@ -146,7 +146,7 @@ QUrl Updater::apiUrl() const
 {
 		// QET_UPDATE_API: another server speaking GitHub's API (tests)
 	QString base = qEnvironmentVariable("QET_UPDATE_API", QStringLiteral("https://api.github.com"));
-	return QUrl(base + QStringLiteral("/repos/%1/releases/latest").arg(repository()));
+	return QUrl(base + QStringLiteral("/repos/%1/releases?per_page=30").arg(repository()));
 }
 
 void Updater::startup(QWidget *parent)
@@ -202,10 +202,12 @@ void Updater::check(QWidget *parent, bool quiet)
 	connect(reply, &QNetworkReply::finished, this, [this, reply, done]() {
 		reply->deleteLater();
 		if (reply->error() != QNetworkReply::NoError) { done(UpdateRelease(), reply->errorString()); return; }
-		const QJsonObject release = QJsonDocument::fromJson(reply->readAll()).object();
+			// the newest published build: other releases of the
+			// repository (nightlies, drafts) are left aside
+		const QJsonObject release = UpdateRelease::newestBuild(QJsonDocument::fromJson(reply->readAll()).array());
 		const QUrl manifest = UpdateRelease::assetUrl(release, QStringLiteral("qet-update.json"));
 		if (!manifest.isValid() || manifest.isEmpty()) {
-			done(UpdateRelease(), tr("the latest release has no qet-update.json"));
+			done(UpdateRelease(), tr("no published build with qet-update.json"));
 			return;
 		}
 		QNetworkReply *m = m_net.get(request(manifest));

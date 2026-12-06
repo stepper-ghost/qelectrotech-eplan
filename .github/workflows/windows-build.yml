@@ -90,6 +90,8 @@ jobs:
           /ucrt64/bin/ccache -p
 
       - name: Patch NSIS Welcome page — fix title font size
+        # called by framework-release.yml: only the ready-to-use ZIP
+        if: inputs.update_build == ''
         shell: msys2 {0}
         run: |
           set -euo pipefail
@@ -443,6 +445,8 @@ jobs:
           echo "FULL       : $FULL_VERSION"
 
       - name: Patch QET64.nsi — version + exe name + absolute paths
+        # called by framework-release.yml: only the ready-to-use ZIP
+        if: inputs.update_build == ''
         shell: msys2 {0}
         run: |
           set -euo pipefail
@@ -460,6 +464,8 @@ jobs:
           ls "$GITHUB_WORKSPACE/nsis_root/files/"
 
       - name: Diagnose NSIS plugins
+        # called by framework-release.yml: only the ready-to-use ZIP
+        if: inputs.update_build == ''
         shell: msys2 {0}
         run: |
           pacman -Q mingw-w64-ucrt-x86_64-nsis || true
@@ -469,6 +475,8 @@ jobs:
           find "$MSYSTEM_PREFIX/share/nsis/Plugins" -maxdepth 2 | head -60 || true
 
       - name: Build NSIS installer
+        # called by framework-release.yml: only the ready-to-use ZIP
+        if: inputs.update_build == ''
         shell: msys2 {0}
         run: |
           set -euo pipefail
@@ -502,6 +510,8 @@ jobs:
           [ $RC -eq 0 ] || { echo "ERROR: makensis failed (exit $RC)"; exit 1; }
 
       - name: Move installer to dist/
+        # called by framework-release.yml: only the ready-to-use ZIP
+        if: inputs.update_build == ''
         shell: msys2 {0}
         run: |
           set -euo pipefail
@@ -553,6 +563,8 @@ jobs:
           retention-days: 40
 
       - name: Upload NSIS installer
+        # called by framework-release.yml: only the ready-to-use ZIP
+        if: inputs.update_build == ''
         uses: actions/upload-artifact@v7
         with:
           name: qelectrotech-windows-installer-qt6
@@ -588,7 +600,8 @@ jobs:
   publish-nightly-assets:
     needs: [build-windows-qt6]
     runs-on: ubuntu-latest
-    if: github.event_name != 'pull_request'
+    # not when framework-release.yml calls it: that one publishes its own release
+    if: github.event_name != 'pull_request' && inputs.update_build == ''
     permissions:
       contents: write
     env:

@@ -15,8 +15,11 @@ entry, no check, no network access for it.
   (`git rev-list --count HEAD`), or `QET_UPDATE_BUILD` from the
   environment. It grows with every commit of master. A shallow clone or a
   build without git is 0, which is older than every release.
-* Only the latest release is looked at (`/releases/latest`). Its asset
-  `qet-update.json` names the packages:
+* The newest build is the published release (no draft, no pre-release)
+  tagged `build-<N>` with the highest N that has the asset
+  `qet-update.json` (`/releases`, the 30 newest). Other releases of the
+  repository, such as nightlies, are ignored. The manifest names the
+  packages, and its build must match the tag:
 
 ```json
 {"format": 1, "repository": "owner/name", "build": 12430, "commit": "…",

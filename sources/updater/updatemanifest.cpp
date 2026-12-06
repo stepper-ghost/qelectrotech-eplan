@@ -41,6 +41,8 @@ UpdateRelease UpdateRelease::parse(const QJsonObject &release, const QJsonObject
 	r.version = manifest.value(QStringLiteral("version")).toString();
 	r.date = manifest.value(QStringLiteral("date")).toString();
 	r.tag = release.value(QStringLiteral("tag_name")).toString();
+	if (tagBuild(r.tag) > 0 && tagBuild(r.tag) != r.build)
+		return fail(QStringLiteral("release %1 holds the manifest of build %2").arg(r.tag).arg(r.build));
 	r.page = QUrl(release.value(QStringLiteral("html_url")).toString());
 		// the release text on GitHub, else the manifest's
 	r.notes = release.value(QStringLiteral("body")).toString();
@@ -67,6 +69,30 @@ UpdateRelease UpdateRelease::parse(const QJsonObject &release, const QJsonObject
 	}
 	r.valid = true;
 	return r;
+}
+
+int UpdateRelease::tagBuild(const QString &tag)
+{
+	static const QRegularExpression build_tag(QStringLiteral("^build-([0-9]+)$"));
+	const QRegularExpressionMatch m = build_tag.match(tag);
+	return m.hasMatch() ? m.captured(1).toInt() : 0;
+}
+
+QJsonObject UpdateRelease::newestBuild(const QJsonArray &releases)
+{
+	QJsonObject best;
+	int best_build = 0;
+	for (const QJsonValue &v : releases) {
+		const QJsonObject r = v.toObject();
+		if (r.value(QStringLiteral("draft")).toBool() || r.value(QStringLiteral("prerelease")).toBool())
+			continue;
+		const int build = tagBuild(r.value(QStringLiteral("tag_name")).toString());
+		if (build <= best_build || assetUrl(r, QStringLiteral("qet-update.json")).isEmpty())
+			continue;
+		best = r;
+		best_build = build;
+	}
+	return best;
 }
 
 QUrl UpdateRelease::assetUrl(const QJsonObject &release, const QString &name)

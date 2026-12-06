@@ -101,6 +101,7 @@ def main():
     # opened through the live channel instead, as an assistant does
     qet = subprocess.Popen([str(binary)], env=env, stdout=log, stderr=subprocess.STDOUT)
     results = {}
+    skipped = {}
     try:
         import qet_mcp
         end = time.monotonic() + 90
@@ -191,15 +192,23 @@ def main():
             else:
                 results["cpp.addon"] = [False, "the C++ add-on did not run"]
 
-        # an add-on with requirements: QElectroTech made its environment
-        end = time.monotonic() + 180
+        # an add-on with requirements: QElectroTech made its environment.
+        # Needs a Python that can make environments (venv with ensurepip,
+        # on Debian and Ubuntu the package python3-venv): without one the
+        # check is skipped and said so, not passed
+        py = shutil.which("python3") or shutil.which("python")
+        venv_ok = bool(py) and subprocess.run([py, "-c", "import ensurepip, venv"],
+                                              capture_output=True).returncode == 0
+        if not venv_ok:
+            skipped["python.environment"] = f"{py or 'no python3'} cannot make environments (venv, ensurepip)"
+        end = time.monotonic() + (180 if venv_ok else 0)
         while time.monotonic() < end and not (out / "venv.json").exists():
             time.sleep(0.5)
         if (out / "venv.json").exists():
             v = json.loads((out / "venv.json").read_text())
             results["python.environment"] = [v["segno"] == "1.6.6" and "python-environments/org.qet.itest.venv" in v["prefix"]
                                              and v["prefix"] != v["base"], v]
-        else:
+        elif venv_ok:
             results["python.environment"] = [False, "the add-on with requirements did not run"]
 
         end = time.monotonic() + 240
@@ -238,7 +247,9 @@ def main():
     failed = {k: v for k, v in results.items() if not v[0]}
     for k in sorted(results):
         print(("PASS " if results[k][0] else "FAIL ") + k + ("" if results[k][0] else "  " + results[k][1]))
-    print(f"\n{len(results) - len(failed)} passed, {len(failed)} failed  (logs: {tmp})")
+    for k, why in sorted(skipped.items()):
+        print(f"SKIP {k}  {why}")
+    print(f"\n{len(results) - len(failed)} passed, {len(failed)} failed, {len(skipped)} skipped  (logs: {tmp})")
     logs = home / ".local/share"
     for f in sorted(logs.rglob("addon-logs/*.log")):
         print(f"--- {f.name}: {sum(1 for _ in open(f))} lines")

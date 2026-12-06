@@ -60,9 +60,9 @@ class Server:
                 path = self.path
                 # the latest release of any repository: the one this
                 # build was made for (QET_UPDATE_REPOSITORY)
-                if path.startswith("/repos/") and path.endswith("/releases/latest"):
-                    server.asked.append(path[len("/repos/"):-len("/releases/latest")])
-                    path = "/repos/_/releases/latest"
+                if path.startswith("/repos/") and path.endswith("/releases?per_page=30"):
+                    server.asked.append(path[len("/repos/"):-len("/releases?per_page=30")])
+                    path = "/repos/_/releases"
                 body = files.get(path)
                 if callable(body):
                     body = body()
@@ -99,7 +99,12 @@ class Server:
                    "assets": [{"name": "qet-update.json", "browser_download_url": f"{dl}/qet-update.json"},
                               {"name": name, "browser_download_url": f"{dl}/{name}"}]}
         self.files.clear()
-        self.files["/repos/_/releases/latest"] = json.dumps(release).encode()
+        # newest first, as GitHub lists them: a nightly release (no
+        # manifest) and a draft of a newer build come before the build
+        nightly = {"tag_name": "nightly-qt6", "draft": False, "prerelease": False,
+                   "assets": [{"name": "x.zip", "browser_download_url": f"{dl}/x.zip"}]}
+        draft = dict(release, tag_name="build-100000", draft=True)
+        self.files["/repos/_/releases"] = json.dumps([nightly, draft, release]).encode()
 
         def manifest_body():
             # for the repository asked for, or the one given

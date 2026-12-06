@@ -67,6 +67,16 @@ struct UpdateRelease
 	static UpdateRelease parse(const QJsonObject &release, const QJsonObject &manifest,
 				   const QString &repository, QString *error);
 
+		/**
+			@brief The release of the newest build in GitHub's list of
+			releases: tag "build-<N>" with the highest N, published
+			(no draft, no pre-release), with a qet-update.json. Empty
+			when there is none.
+		*/
+	static QJsonObject newestBuild(const QJsonArray &releases);
+		/// the build number of tag "build-<N>", or 0
+	static int tagBuild(const QString &tag);
+
 		/// the download address of asset @p name of @p release, or empty
 	static QUrl assetUrl(const QJsonObject &release, const QString &name);
 
