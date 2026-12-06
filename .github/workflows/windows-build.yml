@@ -219,7 +219,11 @@ jobs:
           cp "$EXE" "$BIN/QElectroTech.exe"
           # the program updater's helper (sources/updater), when built
           HELPER=$(find "$GITHUB_WORKSPACE/build" -maxdepth 3 -iname "qet-updater.exe" | head -1)
-          if [ -n "$HELPER" ]; then cp "$HELPER" "$BIN/qet-updater.exe"; fi
+          if [ -n "$HELPER" ]; then
+            cp "$HELPER" "$BIN/qet-updater.exe" && echo "update helper: $HELPER -> $BIN/qet-updater.exe"
+          elif [ -n "${QET_UPDATE_BUILD:-}" ]; then
+            echo "::error::qet-updater.exe was not built"; exit 1
+          fi
 
           cd "$BIN"
           /ucrt64/bin/windeployqt6 \

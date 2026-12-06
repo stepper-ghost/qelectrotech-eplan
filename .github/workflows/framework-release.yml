@@ -91,6 +91,9 @@ jobs:
           wget -q https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
           wget -q https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-x86_64.AppImage
           chmod +x linuxdeploy-*.AppImage
+          # SQL drivers whose client libraries are not on the runner (QET
+          # uses SQLite only): the Qt plugin would stop at them
+          for d in mimer odbc psql ibase oci; do rm -f "$QT_ROOT_DIR"/plugins/sqldrivers/libqsql$d.so; done
           export APPIMAGE_EXTRACT_AND_RUN=1 QMAKE="$QT_ROOT_DIR/bin/qmake"
           export OUTPUT="QElectroTech-build-$QET_UPDATE_BUILD-x86_64.AppImage"
           ./linuxdeploy-x86_64.AppImage --appdir AppDir \
@@ -144,6 +147,9 @@ jobs:
           APPIMAGE=$(find artifacts/linux-appimage -name '*.AppImage' | head -1)
           WINZIP=$(find artifacts -name '*readytouse*.zip' | head -1)
           cp "$WINZIP" "QElectroTech-build-$BUILD-win64.zip"
+          # the packages hold what the updater needs
+          unzip -l "QElectroTech-build-$BUILD-win64.zip" | grep -E " bin/QElectroTech.exe$"
+          unzip -l "QElectroTech-build-$BUILD-win64.zip" | grep -E " bin/qet-updater.exe$"
           VERSION=$(grep -oP 'QVersionNumber\{\K[0-9, ]+' sources/qetversion.cpp | head -1 | tr -d ' ' | tr , .)
           python3 tools/updater/make_update_manifest.py \
             --repository "$GITHUB_REPOSITORY" --build "$BUILD" --commit "$GITHUB_SHA" \
