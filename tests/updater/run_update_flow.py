@@ -29,7 +29,8 @@ import time
 
 TEST = pathlib.Path(sys.argv[1]).resolve()
 HELPER = pathlib.Path(sys.argv[2]).resolve()
-REPO = "MeKo-Tech/qelectrotech-source-mirror-plugin"
+# the repository the build updates from: whatever it asks for
+REPO = None
 results = {}
 
 
@@ -50,11 +51,21 @@ class Server:
 
     def __init__(self, root, cert, key):
         self.files = {}
+        self.asked = []
         files = self.files
+        server = self
 
         class H(http.server.BaseHTTPRequestHandler):
             def do_GET(self):
-                body = files.get(self.path)
+                path = self.path
+                # the latest release of any repository: the one this
+                # build was made for (QET_UPDATE_REPOSITORY)
+                if path.startswith("/repos/") and path.endswith("/releases/latest"):
+                    server.asked.append(path[len("/repos/"):-len("/releases/latest")])
+                    path = "/repos/_/releases/latest"
+                body = files.get(path)
+                if callable(body):
+                    body = body()
                 if body is None:
                     self.send_response(404)
                     self.end_headers()
@@ -74,13 +85,13 @@ class Server:
         self.base = f"https://127.0.0.1:{self.httpd.server_address[1]}"
         threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
 
-    def publish(self, package, repository=REPO, corrupt=False):
+    def publish(self, package, repository=None, corrupt=False):
         name = "QElectroTech-build-99999-x86_64.AppImage"
         data = package
         sha = hashlib.sha256(data).hexdigest()
         if corrupt:
             sha = hashlib.sha256(b"something else").hexdigest()
-        manifest = {"format": 1, "repository": repository, "build": 99999, "commit": "abc",
+        manifest = {"format": 1, "repository": None, "build": 99999, "commit": "abc",
                     "version": "0.200.1", "notes": "",
                     "packages": {"linux-x86_64": {"file": name, "kind": "file", "sha256": sha, "size": len(data)}}}
         dl = f"{self.base}/download"
@@ -88,8 +99,13 @@ class Server:
                    "assets": [{"name": "qet-update.json", "browser_download_url": f"{dl}/qet-update.json"},
                               {"name": name, "browser_download_url": f"{dl}/{name}"}]}
         self.files.clear()
-        self.files[f"/repos/{REPO}/releases/latest"] = json.dumps(release).encode()
-        self.files["/download/qet-update.json"] = json.dumps(manifest).encode()
+        self.files["/repos/_/releases/latest"] = json.dumps(release).encode()
+
+        def manifest_body():
+            # for the repository asked for, or the one given
+            m = dict(manifest, repository=repository or (self.asked[-1] if self.asked else "nobody/nothing"))
+            return json.dumps(m).encode()
+        self.files["/download/qet-update.json"] = manifest_body
         self.files[f"/download/{name}"] = data
 
 
