@@ -2,26 +2,28 @@
 
 Liest ein gepacktes EPLAN-Projekt (.zw1) rein lokal und erzeugt daraus ein QElectroTech-Projekt (.qet)
 mit Seiten, Normblatt, Symbolen, Verbindungen, Querverweisen, Kontaktspiegeln und Black Boxes.
-Jede Übersetzungsregel ist belegt: aus dem EPLAN-Programmcode, den Archivdaten oder der EPLAN-Hilfe
+Jede Übersetzungsregel ist belegt: aus den Archivdaten, der EPLAN-Hilfe oder der öffentlichen EPLAN-API-Doku
 (siehe `eplan_zw1/FORMATBESCHREIBUNG_EOD.md`).
 
 ## Aufbau
 
 - `eplan_zw1/` – Dekoder der EPLAN-Datenbankdateien (`eodlib`, `autodetect`, `parseall`, `export*`),
   Grafik/Schrift (`eplan_grafik`), Bauteilsammlung (`eplan_bibliothek`), Hauptprogramm `eplan_nach_qet.py`.
-- `eplan_zw1/daten_typen/` – Typtabellen des EPLAN-Metamodells.
+- `eplan_zw1/daten_typen/` – aus Archiven gelernte Eigenschaftstypen (seed, votes, klassentypen).
 - `planvorlagen/` – Bausteine und Blatt-API, mit denen der Import (und eigene Vorlagen) Seiten zeichnet.
 
 ## Aufruf
 
 ```
-python eplan_zw1/eplan_nach_qet.py "<Projekt>.zw1" [--pdf] [--oeffnen] [--dataportal]
-python eplan_zw1/eplan_nach_qet.py "<Export>.epdz" [ziel.qet] [--pdf] [--oeffnen]
+python eplan_zw1/eplan_nach_qet.py "<Projekt>.zw1" [--pdf] [--oeffnen] [--dataportal] [--collection]
+python eplan_zw1/eplan_nach_qet.py "<Export>.epdz" [ziel.qet] [--pdf] [--oeffnen] [--collection]
 ```
 
 In QElectroTech: **Datei > EPLAN-Projekt importieren…**; vorher ein Hinweis, der den Import erst nach dem Häkchen
-„gelesen und akzeptiert“ freigibt. Das Kästchen „Bauteile des Projekts in die Firmensammlung schreiben“ ist anfangs aus
-(im Programm: `--ohne-sammlung`).
+„gelesen und akzeptiert“ freigibt. Das Kästchen „Bauteile des Projekts in die Firmensammlung schreiben“ ist anfangs aus: dann leben die Bauteile,
+die der Import aus den EPLAN-Symbolen baut, nur im Projekt (QElectroTech bettet sie ein); Bauteile, die schon in der
+Firmensammlung stehen, werden weiter gesetzt. Erst mit dem Häkchen (im Programm: `--collection`) landen Symbole und
+Schaltbilder dauerhaft in der Firmensammlung. `--ohne-sammlung` sucht zusätzlich keine Bauteile der Firmensammlung.
 
 **Fremddaten.** QElectroTech stellt keine Hersteller- oder Fremddaten bereit und hält keine vor. Du bist dafür
 verantwortlich, dass du die importierten Dateien lesen und umwandeln darfst, und für die Nutzungsbedingungen ihrer

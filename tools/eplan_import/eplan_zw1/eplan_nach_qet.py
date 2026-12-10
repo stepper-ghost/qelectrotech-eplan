@@ -1,12 +1,13 @@
 """EPLAN-Projektarchiv (.zw1) -> QElectroTech-Projekt (Import, Stufe 2: mit EPLAN-Symbolgrafik).
 
-    python eplan_nach_qet.py "<archiv>.zw1" [ziel.qet] [Plannummer] [--pdf] [--oeffnen] [--dataportal] [--ohne-sammlung]
+    python eplan_nach_qet.py "<archiv>.zw1" [ziel.qet] [Plannummer] [--pdf] [--oeffnen] [--dataportal] [--collection]
+                             [--ohne-sammlung]
 
 Was entsteht:
 - je EPLAN-Seite ein QET-Blatt mit Titel und Struktur (=Anlage+Ort/Blatt);
 - je Funktion das Symbol aus der im Archiv eingebetteten EPLAN-Symbolbibliothek (Bibliothek, Symbolnummer,
   Variante A–P) als QET-Element mit Anschlüssen an den EPLAN-Anschlusspunkten, gesetzt am EPLAN-Einfügepunkt;
-  erzeugt einmal je Variante in elements-company/EPLAN-Import/<Bibliothek>/ (eplan_grafik.py);
+  erzeugt einmal je Variante unter EPLAN-Import/<Bibliothek>/ (eplan_grafik.py);
 - BMK wie EPLAN es zeigt (ohne =/+ der Seite bzw. des Strukturkastens, ohne Teil des Gerätekastens),
   Anschlussbezeichnungen, Klemmennummern, Aderfarben, Kabeltypen an der EPLAN-Textlage;
 - Gerätekästen/Black Boxes, Strukturkästen (strichpunktiert) und Kabeldefinitionslinien aus der Ausdehnung
@@ -19,7 +20,13 @@ Funktionen ohne Symbol im Archiv erscheinen weiter als Anschlusspunkte. Grundlag
 Bauteile (eplan_bibliothek.py): hat die Funktion einen Artikel, kommt zuerst das Bauteil der Firmensammlung mit
 gleicher Bestellnummer (Anschlüsse über den Namen, Reihenklemmen über die Lage); fehlt der Artikel, holt
 --dataportal ihn aus dem EPLAN Data Portal; sonst wird das Schaltbild aus dem Archiv mit Artikeldaten als Bauteil
-unter Hersteller/Kategorie/Bestellnummer in die Sammlung geschrieben. --ohne-sammlung schaltet das ab."""
+unter Hersteller/Kategorie/Bestellnummer abgelegt. --ohne-sammlung schaltet das ab.
+
+Wohin die erzeugten Bauteile gehen (wie WSCAD-, sPlan- und .epr-Import, Upstream #2056): standardmäßig nur ins
+Projekt – symbole.nur_im_projekt() legt company:// für den Lauf auf einen Ordner neben dem Ziel, QElectroTech
+bettet die Bauteile ein, danach wird der Ordner gelöscht; vorhandene Bauteile der Firmensammlung werden weiter
+gesetzt (und dafür mitkopiert). Erst --collection (im Dialog das Kästchen „… in die Firmensammlung schreiben“)
+legt Symbole und Schaltbilder dauerhaft in der Firmensammlung ab."""
 import collections
 import csv
 import hashlib
@@ -336,7 +343,7 @@ def _label_als_text(t):
 
 def _kontaktspiegel(P, F, funk, gr, einst, blatt, fn_seite, massstab, teile, extra, querverweis, uebersicht, PG,
                     stat):
-    """EPLAN-Kontaktspiegel je Hauptfunktion mit DMContactImage (Klasse 100 an Funktion oder Symbolvariante) als
+    """EPLAN-Kontaktspiegel je Hauptfunktion mit Kontaktspiegel-Objekt (Klasse 100 an Funktion oder Symbolvariante) als
     Seitengrafik (eplan_kontaktspiegel). Einträge: Funktionsschablonen der Artikel (Article.eod Klasse 99, Reihenfolge
     der Gerätedefinition) – platziert = Kontakt gleichen BMKs mit gleichen Anschlüssen (mit Querverweis), sonst
     nicht platziert (ohne Querverweis); weitere platzierte Kontakte danach, Anschlüsse numerisch sortiert (Hilfe:
@@ -454,7 +461,21 @@ def _fortschritt(prozent, schritt):
 
 
 def umsetzen(archiv, ziel_qet, plannr=None, arbeit=None, nur_seiten=None, neu_dekodieren=True, data_portal=False,
-             bibliothek=True):
+             bibliothek=True, collection=False):
+    """collection: erzeugte Bauteile dauerhaft in der Firmensammlung ablegen; sonst leben sie nur im Projekt.
+    Übrige Parameter siehe _umsetzen."""
+    kw = dict(plannr=plannr, arbeit=arbeit, nur_seiten=nur_seiten, neu_dekodieren=neu_dekodieren,
+              data_portal=data_portal, bibliothek=bibliothek)
+    if collection:
+        # QElectroTech muss die Bauteile dort finden, wo dieser Import sie ablegt
+        os.environ.setdefault("QET_COMPANY_ELEMENTS_DIR", S.COMPANY)
+        return _umsetzen(archiv, ziel_qet, **kw)
+    with S.nur_im_projekt(os.path.dirname(os.path.abspath(ziel_qet))):
+        return _umsetzen(archiv, ziel_qet, **kw)
+
+
+def _umsetzen(archiv, ziel_qet, plannr=None, arbeit=None, nur_seiten=None, neu_dekodieren=True, data_portal=False,
+              bibliothek=True):
     """nur_seiten: Seitennummern (Text) für einen Probelauf ohne Listen; neu_dekodieren=False nutzt parsed.pkl;
     bibliothek: Bauteile der Firmensammlung nutzen und fehlende Schaltbilder dort ablegen;
     data_portal: fehlende Artikel vorher aus dem EPLAN Data Portal in die Sammlung holen."""
@@ -466,8 +487,8 @@ def umsetzen(archiv, ziel_qet, plannr=None, arbeit=None, nur_seiten=None, neu_de
     _fortschritt(15, "funktionen")
     P = pickle.load(open(os.path.join(arbeit, "parsed.pkl"), "rb"))
     F, PG, IP, PO = P["Function.eod"], P["Page.eod"], P.get("IPoint.eod", {}), P.get("Potential.eod", {})
-    # 3D-Platzierungen (DMFunction3D, Montageaufbau) gehören nicht in den Schaltplan: erkennbar an Feldern, die laut
-    # EPLAN-Metamodell nur DMFunction3D registriert (Klassen 170–185 in Projekt A/Phoenix, keine Schaltplanklasse trägt sie)
+    # 3D-Platzierungen (Montageaufbau) gehören nicht in den Schaltplan: erkennbar an Feldern, die in den Archiven nur
+    # Sätze der Klassen 170–185 tragen (Projekt A/Phoenix; keine Schaltplanklasse hat sie)
     nur_3d = {0xf412, 0xf413, 0xf414, 0xf417, 0xf418, 0xfa19}
     F = {k: v for k, v in F.items() if not (v["props"] and any(q[0] in nur_3d for q in v["props"]))}
     funk = {int(r["funktion_id"]): r for r in _csv(out, "Funktionen_dekodiert.csv") if int(r["funktion_id"]) in F}
@@ -667,11 +688,10 @@ def umsetzen(archiv, ziel_qet, plannr=None, arbeit=None, nur_seiten=None, neu_de
         return an + ot + ge
 
     def qv_relevant(f):
-        """EsBaseFunctionXRefEvaluator::isRelevantForCrossReferences (EEsCrossReferenceu 0x180026530): 20021 der
-        Funktion selbst – 1 nie, 2 immer; 0 automatisch: nur mit BMK und sichtbarem BMK (ESNameTools::hasInstanceName).
-        Gilt für die eigene Funktion (EsStdFunctionXRefEvaluator::collectCrossreferencedObjects 0x18005aa20 prüft
-        zuerst sich selbst) und für jedes Ziel (getXRefForGedAsString 0x18005c2b0 prüft jedes gesammelte Objekt).
-        Nicht umgesetzt: param_3 (Ziel Kategorie 200 mit 20047 bzw. Darstellungsart 8 gilt ohne sichtbares BMK)."""
+        """Querverweis anzeigen (Eigenschaft 20021 der Funktion selbst, EPLAN-Hilfe „Querverweisanzeige“): 1 nie,
+        2 immer; 0 automatisch: nur mit BMK und sichtbarem BMK. Gilt für die eigene Funktion und für jedes Ziel;
+        20021 wird nicht von der Hauptfunktion geerbt (abgeglichen an den Original-PDFs).
+        Nicht umgesetzt: Ziele der Kategorie 200 mit 20047 bzw. Darstellungsart 8 gelten auch ohne sichtbares BMK."""
         pr_ = F[f]["props"] if f in F and F[f]["props"] else None
         if not pr_:
             return False
@@ -685,7 +705,7 @@ def umsetzen(archiv, ziel_qet, plannr=None, arbeit=None, nur_seiten=None, neu_de
         return bool(b_) and bool(sichtbar_gespeichert(b_, fn_seite.get(f), _pos(pr_) or (0, 0), f))
 
     def hat_spiegel(f):
-        """Hauptfunktion mit EPLAN-Kontaktspiegel (DMContactImage, Klasse 100 an Funktion oder Symbolvariante)."""
+        """Hauptfunktion mit EPLAN-Kontaktspiegel (Klasse 100 an Funktion oder Symbolvariante)."""
         pr_ = F[f]["props"]
         v_ = gr.variante(E.wert(pr_, 0xef4d), E.wert(pr_, 0xef4e), E.wert(pr_, 0xef4f))
         return KS.objekt(pr_, gr.var[v_[0]][v_[2]][1] if v_ else None) is not None
@@ -762,7 +782,7 @@ def umsetzen(archiv, ziel_qet, plannr=None, arbeit=None, nur_seiten=None, neu_de
 
     # Symbolische Adresse (ermittelt) wie EPLAN (Abschnitt 19 „SPS-Zielverfolgung“): vom SPS-Anschluss über die
     # Verbindungen; an jeder erreichten Funktion gilt die Anschlusslogik (lokale Logik der Funktion, sonst die der
-    # Funktionsdefinition, DMFunction::getLogicalDefinition). Signalart Sensor (Eingang DE/AE) bzw. Aktor (DA/AA)
+    # Funktionsdefinition). Signalart Sensor (Eingang DE/AE) bzw. Aktor (DA/AA)
     # = gefunden; sonst weiter über „Zielverfolgung (SPS) nach“ (eb07) zum anderen Anschluss; ohne Weiterleitung
     # Abbruch -> BMK der letzten Funktion (Hilfe plcgui_k_symbolischeadressen). Text = Endpunkt-Text ohne „:Anschluss“.
     fd_logik = FD.anschlusslogik(arbeit)
@@ -930,7 +950,7 @@ def umsetzen(archiv, ziel_qet, plannr=None, arbeit=None, nur_seiten=None, neu_de
             nach_pin[pin_schluessel(f_)].append(f_)
 
     def gegenstuecke(fid):
-        """Alle Gegenstücke (EsPlcPairXRefEvaluator::getCounterparts liest die Relation 20305 der Funktion; hier wie
+        """Alle Gegenstücke (Relation 20305 der Funktion; hier wie
         EPLAN sie bildet: gleiches BMK, Anschluss, Stecker, Funktionsdefinition), andere Seite, mit Symbol zuerst."""
         k_ = pin_schluessel(fid) if fid in F and F[fid]["props"] else ("", "", "", None)
         if not k_[1]:
@@ -984,7 +1004,7 @@ def umsetzen(archiv, ziel_qet, plannr=None, arbeit=None, nur_seiten=None, neu_de
         return str(int(nb["kv"].get(12025) or 0) + i).zfill(int(nb["kv"].get(12029) or 1))
 
     def querverweis(f, von_pid, spalten=10, breite=420.0):
-        """EPLAN-Querverweis wie EsXRefPlacement::getStandardXRefAsString (dekompiliert): Seitenname im Kontext
+        """EPLAN-Querverweis (Aufbau laut EPLAN-Hilfe „Querverweise – Format“): Seitenname im Kontext
         (=Anlage+Ort nur, wenn abweichend) + Format.SeparatorForPage + Seite, dann SeparatorBetweenPageAndPath
         + Pfad (Spalte); ShowInBrackets setzt Klammern. Trennzeichen aus den Projekteinstellungen.
         Pfad = Spalte des Normblatts (pfad_spalte: Spaltenbreiten aus Form.eod, wie die Spaltenleiste)."""
@@ -1141,9 +1161,8 @@ def umsetzen(archiv, ziel_qet, plannr=None, arbeit=None, nur_seiten=None, neu_de
             elif eig == 20435:
                 w = " ".join(namen)
             elif eig == 20301:
-                # Übersichtsquerverweis (FUNC_PLCPAIRCROSSREFERENCE): EESInterpreteru 0x1800752a0 ->
-                # EsPlcPairXRefEvaluator (EEsCrossReferenceu 0x180058ff0/0x180059190) prüft weder 20021 noch das
-                # sichtbare BMK; relevant nach EsCrossReference.Plc.ShowPairCrossreferenceOnCircuit (Schaltplan)
+                # Übersichtsquerverweis (Paarquerverweis): hängt weder an 20021 noch am sichtbaren BMK;
+                # relevant nach EsCrossReference.Plc.ShowPairCrossreferenceOnCircuit (Schaltplan)
                 # bzw. …OnPlcOverview (Übersicht); Text = alle Gegenstücke, je Zeile ein Verweis
                 ueb_ = uebersicht(e)
                 if einst.get("EsCrossReference.Plc.ShowPairCrossreferenceOn" + ("PlcOverview" if ueb_ else "Circuit"),
@@ -1161,10 +1180,9 @@ def umsetzen(archiv, ziel_qet, plannr=None, arbeit=None, nur_seiten=None, neu_de
                 if g_ or fid in box_rect:
                     w = querverweis(g_, seite[1]) if g_ and qv_relevant(g_) else ""
                 else:
-                    # EsStdFunctionXRefEvaluator::getLogicalCrossReferences (0x18005bfe0): Nebenfunktion -> ihre
-                    # Hauptfunktion (getDocumentationMainElement), Hauptfunktion -> alle Nebenfunktionen gleichen
-                    # Namens und gleicher Darstellungsart (getSupplementFunctions 0x18005a7b0), je Ziel
-                    # isRelevantForCrossReferences; ein Verweis je Zeile (NoOfCrossReferencesInBlock = 1)
+                    # Nebenfunktion -> ihre Hauptfunktion, Hauptfunktion -> alle Nebenfunktionen gleichen Namens
+                    # und gleicher Darstellungsart (EPLAN-Hilfe „Haupt- und Nebenfunktionen“), je Ziel qv_relevant;
+                    # ein Verweis je Zeile (NoOfCrossReferencesInBlock = 1)
                     w = "\n".join(x for x in (querverweis(z_, seite[1]) for z_ in qv_ziele(fid, bmk)
                                                if qv_relevant(z_)) if x)
             elif eig in (20201, 20403, 20404) and spsan:
@@ -1231,7 +1249,7 @@ def umsetzen(archiv, ziel_qet, plannr=None, arbeit=None, nur_seiten=None, neu_de
                 w = G.text_de(je_bmk[bmk][(eig, 0)])
             else:
                 w = ""
-            # Ausrichtungsbox mit fester Breite (ee25 & 0x70 = 0x10): EPLAN bricht den Text um (GedFTextBreaker)
+            # Ausrichtungsbox mit fester Breite (ee25 & 0x70 = 0x10): EPLAN bricht den Text um 
             if w and (getattr(lagen, "boxart", {}).get((eig, idx), 0) & 0x70) == 0x10 and \
                     getattr(lagen, "boxbreite", {}).get((eig, idx)):
                 w = G.umbrechen(w, lagen.boxbreite[(eig, idx)], lagen[(eig, idx)][2])
@@ -1252,10 +1270,9 @@ def umsetzen(archiv, ziel_qet, plannr=None, arbeit=None, nur_seiten=None, neu_de
             if auf in lagen and tiefe < 12:
                 bx, by = lage_von(auf, tiefe + 1)
                 if getattr(auf, "richtung", 0) & 0x60:
-                    # Waagerecht andocken (DockingStyle 32 rechts / 64 links, XGedBaseCalcDockPosition::
-                    # positionTextBlock, Zweig (Stil & 0x60) != 0; setNew-/getNextPositionForDockingHorizontal):
+                    # Waagerecht andocken (Stil 32 rechts / 64 links, an den Original-PDFs abgeglichen):
                     # laufende Kante = Kante des Bezugstexts (Breite aus der Ausrichtungsspalte), weiter um
-                    # Breite + 0,3 × Texthöhe des STARTtexts (this+0x68); leerer Text: Breite 0, kein Abstand.
+                    # Breite + 0,3 × Texthöhe des STARTtexts; leerer Text: Breite 0, kein Abstand.
                     # Der angedockte Text liegt mit seiner Kante an der laufenden Kante, gleiche Ankerhöhe.
                     def _breite(k_):
                         z_ = [z for z in stapel_w.get(k_, "").split("\n") if z.strip()]
@@ -1273,7 +1290,7 @@ def umsetzen(archiv, ziel_qet, plannr=None, arbeit=None, nur_seiten=None, neu_de
                         links_b = links_a + wa_ + abstand_
                     else:
                         links_b = links_a - abstand_ - wb_
-                    # längs der Schreibrichtung des Starttexts (positionTextBlock: Winkel aus dessen TextInfo +0x18)
+                    # längs der Schreibrichtung des Starttexts (Textwinkel ee22)
                     d_ = links_b + wb_ * anteil_[((ausr or 7) - 1) % 3] - bx
                     w_ = lagen[wurzel_][3] or 0.0
                     lage_k[key] = (bx + d_ * math.cos(w_), by + d_ * math.sin(w_))
@@ -1284,8 +1301,8 @@ def umsetzen(archiv, ziel_qet, plannr=None, arbeit=None, nur_seiten=None, neu_de
                     r_ = getattr(auf, "richtung", 0)
                     # Richtung der Kette (Starttext): 16 darüber, 8 darunter
                     nach_unten = r_ == 8 or (not r_ and (lagen[auf][4] or 7) in (1, 2, 3))
-                    # Abstand wie EPLAN (XGedBaseCalcDockPosition::getNextPositionForDockingVertical): Zeilenhöhe
-                    # L = Zellhöhe der Schrift = 1,5 × Texthöhe (ETextGraphicsTools::setFont) je Zeile; der Anteil
+                    # Abstand wie EPLAN (an den Original-PDFs abgeglichen): Zeilenhöhe
+                    # L = Zellhöhe der Schrift = 1,5 × Texthöhe je Zeile; der Anteil
                     # über/unter dem Anker hängt von der Ausrichtung ab (gestapelte Texte richten sich nach dem Bezug)
                     a_ = lagen[auf][4] or 7
                     zl_a = max(1, stapel_w.get(auf, "").count("\n") + 1)
@@ -1294,8 +1311,8 @@ def umsetzen(archiv, ziel_qet, plannr=None, arbeit=None, nur_seiten=None, neu_de
                     ueber_b, unter_b = G.zeilenanteile(a_, h * G.ZELLE * zl_b)
                     zeile_ = (unter_a + ueber_b if nach_unten else ueber_a + unter_b) * \
                         (MASSSTAB.get(seite[1], 1.0) or 1.0)                                  # Papier -> Modellmaß
-                    # Abzug längs (-sin, cos) des Winkels des Starttexts (positionTextBlock 0x180267670 setzt
-                    # this+0x28/0x30 = (-sin, cos) aus TextInfo +0x18 des ersten Blocktexts)
+                    # Abzug längs (-sin, cos) des Winkels des ersten Blocktexts (an gedrehten Blöcken der
+                    # Original-PDFs abgeglichen)
                     wurzel_ = auf
                     for _ in range(12):
                         if lagen.get(wurzel_) and lagen[wurzel_][6] in lagen:
@@ -1330,7 +1347,7 @@ def umsetzen(archiv, ziel_qet, plannr=None, arbeit=None, nur_seiten=None, neu_de
                                  else None, "richtung": getattr(lagen[key][6], "richtung", 0),
                                  "box": getattr(lagen, "boxbreite", {}).get(key), "kasten": fid in box_rect,
                                  "im_kasten": fid in im_kasten, "sk": sk, "am": lagen[key][5]}
-                # Textwinkel ee22 (DmgTextInfo +0x18, rad gegen den Uhrzeigersinn) wie bei freien Texten
+                # Textwinkel ee22 (rad gegen den Uhrzeigersinn) wie bei freien Texten
                 if sammel is not None:
                     # 7. Feld: Eigenschaft (Nummer, Index) – der SPS-Kanal macht daraus Elementinformationen
                     sammel.append(("T", (p[0] + tx, p[1] + ty), w, h, lagen[key][3] or 0.0, ausr, key,
@@ -2363,7 +2380,8 @@ if __name__ == "__main__":
     erg = umsetzen(archiv, ziel, args[2] if len(args) > 2 else None,
                    arbeit=os.path.join(os.path.dirname(os.path.abspath(ziel)), "_eplan_import_" +
                                        os.path.splitext(os.path.basename(archiv))[0].replace(" ", "_")),
-                   data_portal="--dataportal" in sys.argv, bibliothek="--ohne-sammlung" not in sys.argv)
+                   data_portal="--dataportal" in sys.argv, bibliothek="--ohne-sammlung" not in sys.argv,
+                   collection="--collection" in sys.argv)
     if "--pdf" in sys.argv:
         _fortschritt(97, "pdf")
         from qet_direkt import q, BIN

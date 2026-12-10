@@ -1,6 +1,6 @@
 """EPLAN-Export (.epdz) -> bearbeitbares QElectroTech-Projekt (Bauteile, Leitungen, Verweise).
 
-    python epdz_nach_qet.py "<export>.epdz" [ziel.qet] [--ohne-sammlung]
+    python epdz_nach_qet.py "<export>.epdz" [ziel.qet] [--collection] [--ohne-sammlung]
 
 Auch über eplan_nach_qet.py bzw. Datei > EPLAN-Projekt importieren: eine .epdz wird hierher weitergereicht.
 
@@ -975,10 +975,19 @@ def _im_archiv(wurzel, ordner, href):
     return datei
 
 
-def umsetzen(epdz, ziel_qet, arbeit=None, bibliothek=True):
+def umsetzen(epdz, ziel_qet, arbeit=None, bibliothek=True, collection=False):
+    """collection: erzeugte Bauteile dauerhaft in der Firmensammlung ablegen; sonst leben sie nur im Projekt
+    (symbole.nur_im_projekt, wie beim .zw1-Import)."""
+    if collection:
+        # QElectroTech muss die Schaltbilder dort finden, wo dieser Import sie ablegt
+        os.environ.setdefault("QET_COMPANY_ELEMENTS_DIR", S.COMPANY)
+        return _umsetzen(epdz, ziel_qet, arbeit, bibliothek)
+    with S.nur_im_projekt(os.path.dirname(os.path.abspath(ziel_qet))):
+        return _umsetzen(epdz, ziel_qet, arbeit, bibliothek)
+
+
+def _umsetzen(epdz, ziel_qet, arbeit=None, bibliothek=True):
     _fortschritt(2, "lesen")
-    # QElectroTech muss die Schaltbilder dort finden, wo dieser Import sie ablegt
-    os.environ.setdefault("QET_COMPANY_ELEMENTS_DIR", S.COMPANY)
     arbeit = arbeit or os.path.join(os.path.dirname(os.path.abspath(ziel_qet)), "_epdz_import")
     os.makedirs(arbeit, exist_ok=True)
     x = auspacken(epdz, arbeit)
@@ -1258,7 +1267,7 @@ def haupt(argv):
     os.makedirs(os.path.dirname(os.path.abspath(ziel)), exist_ok=True)
     erg = umsetzen(archiv, ziel, arbeit=os.path.join(os.path.dirname(os.path.abspath(ziel)), "_epdz_import_" +
                                                      os.path.splitext(os.path.basename(archiv))[0].replace(" ", "_")),
-                   bibliothek="--ohne-sammlung" not in argv)
+                   bibliothek="--ohne-sammlung" not in argv, collection="--collection" in argv)
     _fortschritt(100, "fertig")
     print("fertig:", erg)
     return erg

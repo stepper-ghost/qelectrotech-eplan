@@ -41,7 +41,7 @@ for e in AR.values():
     if not e['props']: st['Referenz nicht dekodiert'] += 1; continue
     d = pd(e)
     pn = d[0xef59][0] if 0xef59 in d else ''
-    # ef57/ef60 sind laut Metamodell Verweise (ref); ein anders dekodierter Satz liefert keinen Verweis
+    # ef57/ef60 sind Verweise (ref); ein anders dekodierter Satz liefert keinen Verweis
     ref = lambda k: d[k][0][1] if k in d and isinstance(d[k][0], tuple) else None
     fid, pg = ref(0xef57), ref(0xef60)
     if 0xef57 in d and fid is None: st['Funktionsverweis nicht als Verweis dekodiert'] += 1

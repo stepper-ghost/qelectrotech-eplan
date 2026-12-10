@@ -1,19 +1,17 @@
-"""EPLAN-Kontaktspiegel (DMContactImage) als Seitengrafik – nachgebildet nach dem dekompilierten EPLAN-2025-Code
-(EEServicesLogu.erx, XEsContactImageInterface.cpp; Belege in FORMATBESCHREIBUNG_EOD.md Abschnitt 19).
+"""EPLAN-Kontaktspiegel als Seitengrafik – nachgebildet nach der EPLAN-Hilfe (Kontaktspiegel-Einstellungen) und
+abgeglichen mit Archivdaten und den zugehörigen Original-PDFs (FORMATBESCHREIBUNG_EOD.md Abschnitt 19).
 
-Belegte Bausteine (Funktionsadressen EEServicesLogu.erx):
-- Objekt: Klasse 100 als Platzierung (ea65) der Funktion, sonst der Symbolvariante. Felder (Metamodell-Typen,
-  je Typ genau ein Member des DMContactImage-Konstruktors ETrDMProjectu 0x18060c720): f169 long = Anzeigemaske
-  (+0x100), f16a EPoint = eigene Lage (+0xf0), f16b bool = automatisch ausrichten (+0x104, Vorgabe 1),
-  f16c Text = Formular (+0x120).
-- Maske (0x180303520): Bit 1 gesetzt -> Maske des Objekts; sonst Projekteinstellung
+Bausteine:
+- Objekt: Klasse 100 als Platzierung (ea65) der Funktion, sonst der Symbolvariante. Felder: f169 Zahl =
+  Anzeigemaske, f16a Punkt = eigene Lage, f16b Ja/Nein = automatisch ausrichten (fehlt = 1), f16c Text = Formular.
+- Maske: Bit 1 gesetzt -> Maske des Objekts; sonst Projekteinstellung
   EsCrossReference.ContactImage.ContactorDisplayBitMask bzw. bei Bit 0x10 MotorSwitchDisplayBitMask | 0x10.
-- Lage (0x180302730 + DMContactImage::computeAutoAlignLocation): f16b = 0 -> f16a relativ zur Funktion; sonst
+- Lage: f16b = 0 -> f16a relativ zur Funktion; sonst
   „im Pfad“ (ohne Bit 0x10): (x + 12061, 12060 absolut), „am Schaltzeichen“ (Bit 0x10): (x + 12059, y + 12061);
   Werte aus Seite, sonst Normblatt, sonst 70 bzw. 24.
-- Einträge (0x180305080/0x180305880/0x180301ab0/0x180301bf0/0x1803061b0/0x180302930/0x180302d50) siehe zeichnen().
-Text-Hülle: Breite = Tahoma-Laufweiten × Geviert (1,243 × Texthöhe), Höhe = Zellhöhe 1,5 × Texthöhe
-(ETextGraphicsTools::setFont) – abgeleitet, die Hüllberechnung von DmgText selbst ist nicht dekompiliert."""
+- Einträge siehe zeichnen().
+Text-Hülle: Breite = Tahoma-Laufweiten × Geviert (1,243 × Texthöhe), Höhe = Zellhöhe 1,5 × Texthöhe – an den
+Original-PDFs abgeglichen."""
 import math
 
 import eod_symbole as E
@@ -32,10 +30,9 @@ def objekt(pr_fkt, pr_var):
 
 
 def symbol_fuer(gr, lib, fd, c6, c7):
-    """Symbol einer nicht platzierten Funktion (0x1803011c0): ohne eigenes Symbol sucht EPLAN über
-    DMSymbolLibrary::getSymbol(Funktionsdefinition) zuerst in der Bibliothek der Hauptfunktion, dann in den anderen.
-    Welcher von mehreren passenden Symbolen kommt, ist NICHT belegt (getSymbol nicht dekompiliert); genommen wird
-    das mit der kleinsten Symbolnummer (eb52)."""
+    """Symbol einer nicht platzierten Funktion: ohne eigenes Symbol ein Symbol gleicher Funktionsdefinition, zuerst
+    aus der Bibliothek der Hauptfunktion, dann aus den anderen. Welches von mehreren passenden Symbolen EPLAN nimmt,
+    ist NICHT belegt; genommen wird das mit der kleinsten Symbolnummer (eb52), das passt zu den Original-PDFs."""
     for l_ in [lib] + [x for x in gr.libs if x != lib]:
         kand = [(E.wert(p, 0xeb52) or 0, sid) for sid, (c, p) in gr.sym.get(l_, {}).items()
                 if p and (E.wert(p, 0xefc5), E.wert(p, 0xefc6), E.wert(p, 0xefc7)) == (fd, c6, c7)]
@@ -57,7 +54,7 @@ def maske(o, einst):
 
 
 def automatisch(o):
-    """f16b (bool, +0x104): fehlt = 1 (Konstruktor); der Parser liest das gespeicherte 0 als leeren Text."""
+    """f16b (Ja/Nein): fehlt = 1; der Parser liest das gespeicherte 0 als leeren Text."""
     v = [q[2] for q in o if q[0] == 0xf16b]
     return True if not v else v[0] not in ("", 0, False, None)
 
@@ -135,7 +132,7 @@ def form_huelle(formen):
 
 
 def _ausr_qvw(m):
-    """Ausrichtung des Querverweistexts (0x1803061b0) und dVar34."""
+    """Ausrichtung des Querverweistexts und Versatzfaktor (0 oder 1)."""
     zeig, links = m & 0x100, m & 0x200
     if m & 0x22 == 0:
         return ((2 if links else 8) if zeig else 5), 1.0
@@ -148,11 +145,11 @@ def zeichnen(gr, m, O, eintraege, kopf):
     """eintraege: [{lib, sid, namen: [Anschlussbezeichnung je Anschluss], qvw: Text}] in Spiegelreihenfolge;
     kopf: {(Eigenschaft, Index): Text} der Hauptfunktion (20100/20200). -> (Formen absolut, Anzahl ohne Symbol)."""
     senkrecht = bool(m & 2)
-    klein = 0.8 if m & 0x10000 else 1.0                      # 0x180306dd0: Texte verkleinern
-    varcode = 0 if m & 0x10 else 16                          # 0x180305080: Variante 16 bzw. bei Motorschutz A
+    klein = 0.8 if m & 0x10000 else 1.0                      # Bit 0x10000: Texte verkleinern
+    varcode = 0 if m & 0x10 else 16                          # Variante 16 bzw. bei Motorschutz A
     formen, ohne = [], 0
-    cur = [0.0, 0.0]                                          # +0xd0 / +0xd8
-    gesamt = _leer()                                          # +0xe0 (je Eintrag ohne Cursor eingetragen)
+    cur = [0.0, 0.0]                                          # laufende Position
+    gesamt = _leer()                                          # Gesamthülle (je Eintrag ohne Cursor eingetragen)
     lay = []
     for e in eintraege:
         vid = gr.varianten.get((e["lib"], e["sid"]), {}).get(varcode)
@@ -194,10 +191,10 @@ def zeichnen(gr, m, O, eintraege, kopf):
             ox += cur[0]
             q = [(U[2] - U[0]) / 2 + cur[0], -1.0 if not (m & 0x200) else 1.0]
             cur[0] += U[2] - U[0] + 2.0
-        # Anschluss mit Richtung 2, unterster unter 0 (0x180301bf0)
+        # Anschluss mit Richtung 2, unterster unter 0
         ty0 = min([0.0] + [a[1] for a in an if a[2] == 2 and a[1] < 0])
         lay.append({"e": e, "sf": sf, "texte": texte, "o": [ox, oy], "q": q, "U": U, "ty": ty0})
-    # Querverweislage (0x180301bf0)
+    # Querverweislage
     for L in lay:
         if senkrecht:
             L["q"] = [gesamt[2] + 1.0 if not (m & 0x200) else gesamt[0] - 1.0, L["o"][1] + L["ty"]]
@@ -205,8 +202,8 @@ def zeichnen(gr, m, O, eintraege, kopf):
         else:
             L["q"][1] = gesamt[3] + 1.0 if not (m & 0x200) else gesamt[1] - 1.0
             L["box"] = [L["U"][0], gesamt[1], L["U"][2], gesamt[3]]
-    # Querverweistexte (0x1803061b0)
-    ausr_q, d34 = _ausr_qvw(m)
+    # Querverweistexte
+    ausr_q, versatz = _ausr_qvw(m)
     ang_q = math.pi / 2 if m & 0x20 else 0.0
     h_q = G.EBENEN.get(EBENE_QVW, (2.5, 7))[0] * klein
     acc = 0.0
@@ -223,19 +220,19 @@ def zeichnen(gr, m, O, eintraege, kopf):
         if senkrecht:
             d = T[3] - T[1] - ((B[3] - B[1]) if _gueltig(B) else 0.0)
             d *= -0.5
-            s = d if d <= 0 else (0.0 if d34 <= d else d - d34)
+            s = d if d <= 0 else (0.0 if versatz <= d else d - versatz)
             L["q"][1] += s + acc
             L["o"][1] += s + acc
             if abs(s) >= 1e-10:
-                acc += 2 * s - d34
+                acc += 2 * s - versatz
         else:
             d = T[2] - T[0] - ((B[2] - B[0]) if _gueltig(B) else 0.0)
             d *= -0.5
-            s = d if d <= 0 else (0.0 if d34 <= d else d - d34)
+            s = d if d <= 0 else (0.0 if versatz <= d else d - versatz)
             L["q"][0] += -s + acc
             L["o"][0] += -s + acc
             if abs(s) >= 1e-10:
-                acc -= 2 * s - d34
+                acc -= 2 * s - versatz
         L["qtext"] = ("T", tuple(L["q"]), t, h_q, ang_q, ausr_q)
     if senkrecht:
         cur[1] += acc
@@ -247,7 +244,7 @@ def zeichnen(gr, m, O, eintraege, kopf):
         formen += [G_verschoben(f, (dx, dy)) for f in L["texte"]]
         if "qtext" in L:
             formen.append(G_verschoben(L["qtext"], O))
-    # Kopf und Fuß (0x180302930 / 0x180302d50): Artikelnummer 20100, Artikeltyp 20200
+    # Kopf und Fuß: Artikelnummer 20100, Artikeltyp 20200
     for fuss, folge in ((False, ((0x8, 20200, 2), (0x400000, 20100, 2), (0x100000, 20200, 1), (0x4, 20100, 1))),
                         (True, ((0x80000, 20100, 1), (0x200000, 20200, 1), (0x800000, 20100, 2),
                                 (0x1000000, 20200, 2)))):

@@ -70,6 +70,9 @@ def nur_im_projekt(arbeitsordner):
     (und die Bauteile der Firmensammlung, die er setzt), landen dort, QElectroTech bettet sie in das Projekt
     ein, danach wird der Ordner gelöscht. Die Firmensammlung bleibt, wie sie war."""
     global COMPANY
+    if os.name == "nt" and len(os.path.abspath(arbeitsordner)) > 80:
+        # Hersteller/Kategorie/Bestellnummer/Datei unter einem langen Zielordner sprengt die 260 Zeichen von Windows
+        arbeitsordner = tempfile.gettempdir()
     os.makedirs(arbeitsordner, exist_ok=True)
     _alte_ordner_entfernen(arbeitsordner)
     ordner = tempfile.mkdtemp(prefix="_import_elements_", dir=arbeitsordner)

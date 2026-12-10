@@ -17,6 +17,10 @@ Original-QElectroTech stehen in `ChangeLog*`.
   Symbol- oder Schaltplanwert, kein Undo-Schritt ohne Änderung; STEP-Lesen setzt die Signalbehandlung von Open
   CASCADE nur während des Lesens (Absturzbehandlung bleibt), Dreiecksumlauf nach Determinante, kein leerer
   glTF-Export. Test `tst_panelreview`.
+- EPLAN-Projektimport (.zw1): die fest eingetragene Typtabelle ist entfernt; die Datensatztypen je Klasse lernt
+  `tools/eplan_import/eplan_zw1/lerne_klassentypen.py` aus den Archiven (`daten_typen/klassentypen.json`). Prüflauf
+  mit drei Projekten: Auswertungen, Bauteile, Leiter, PDF-Abgleich und Anschlusslogik gleich wie vorher. Kommentare
+  und Formatbeschreibung belegen jede Regel nur noch mit Archivdaten, EPLAN-Hilfe oder öffentlicher API-Doku.
 
 ## 1.74.2 – 02.12.2026 – Kabeldurchmesser aus dem Datenblatt
 

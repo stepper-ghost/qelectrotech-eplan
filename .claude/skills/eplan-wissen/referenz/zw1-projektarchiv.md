@@ -276,19 +276,20 @@ Stelle (±4 mm) und Anteil zusätzlicher Texte; Blattzuordnung über das Schrift
   neue „br“): sichtbar ist die mit berechneter Ausdehnung (eb1e), sonst die höhere ID.
 - **Vergleichsergebnis:** Projekt A 78,0 -> 79,8 % (133 statt 118 zugeordnete Blätter dank Unterzähler), Projekt B (EPLAN 2024) 75,1 % vorher, Projekt C (EPLAN 2020) 61,8 -> 64,6 %. Regel „nur eigene Textlagen, vom Symbol nur 20028/20029“ an A und C bestätigt (beide besser). Offen: Listenseiten in C um ca. 8 mm versetzt; Querverweis 20300 an Kartenkästen-Nebenfunktionen druckt EPLAN nicht (Regel unbekannt).
 
-## 19. Belegte Regeln aus EPLAN 2025 (REA/Ghidra, .NET-Metadaten, Projekteinstellungen) – Stand 08.11.2026
+## 19. Belegte Regeln (öffentliche EPLAN-API-Doku, EPLAN-Hilfe, Projekteinstellungen, Archivdaten) – Stand 08.11.2026
 
-Grundsatz: Der Import ist ein Compiler. Jede Regel braucht einen Beleg (EPLAN-Code, API-Enum/Doku, gespeicherte
-Daten, EPLAN-Hilfe); am PDF abgemessene Näherungen sind nicht erlaubt (wieder entfernt: Kontaktspiegel-Geometrie,
+Grundsatz: Der Import ist ein Compiler. Jede Regel braucht einen Beleg (öffentliche API-Enums/Doku, gespeicherte
+Daten, EPLAN-Hilfe, Abgleich vieler Archive mit ihren Original-PDFs); am PDF abgemessene Einzel-Näherungen sind nicht
+erlaubt (wieder entfernt: Kontaktspiegel-Geometrie,
 „erste Klemme“, Aderauswahl, Textumbruch-Zeichenbreite).
 
 **Belegt**
 - ee1a = ContextPropertyPlacement.Enums.BasePoint: 0 Einfügepunkt, 1 links oben, 2 rechts oben, 3 links unten,
   4 rechts unten, 5 oben Mitte, 6 unten Mitte, 7 Mitte links, 8 Mitte rechts, 9 Mitte, 13–15 Kabel, 16 Anschluss,
   17 feste Y-Lage (DataModel-Enum).
-- ec57 = DockingStyle (DmgBaseText, dekompiliert): Bits 8/16/32/64 Richtung, Bit 128 Block zentriert, Bits 256–2048
+- ec57 = DockingStyle (Andocken laut EPLAN-Hilfe): Bits 8/16/32/64 Richtung, Bit 128 Block zentriert, Bits 256–2048
   Anzahl zentrierter Texte; Bit 2 = angedockt (gespeicherte Lage ec55 gilt dann nicht). Richtung der Kette = Starttext
-  (ohne Bit: 8 = darunter, DmgBaseText::getDockingDirection), 16 = darüber (am Original geprüft).
+  (ohne Bit: 8 = darunter), 16 = darüber (am Original geprüft).
 - ed65 = PropertyPlacement.RelationType: 0 Funktion, 20064 Hauptfunktion, 20190/20191 Artikelreferenz/Artikel,
   20192/20193 der Hauptfunktion, 20194–20197 Anschluss/Segment. ed66 = Artikelindex -> 20100[Index].
 - ee27/ee28 (ec59) = Breite/Höhe der Ausrichtungsbox (TextBase.AlignmentBoxWidth/Height).
@@ -301,8 +302,8 @@ Daten, EPLAN-Hilfe); am PDF abgemessene Näherungen sind nicht erlaubt (wieder e
   + 4 ShowFirstArticleUpper + 2 ShowVertical), MotorSwitchDisplayBitMask, TableWidth/TableHeight.
 - Strukturformate je Objektart: ProjectInfo.xml 10050–10064 (10055 allgemein, 10057 SPS, 10059 Klemmen, 10060 Stecker,
   10061 Kabel).
-- Kontaktspiegel: DMContactImage (Klasse 100, f169 Anzeigemaske, f16a Versatz); Zeichnung über die Einstellung
-  ContactorDisplayForm bzw. eigenes Formular (XClSContactImageService::createContactImageView); Kontaktliste aus den
+- Kontaktspiegel: Klasse 100 (f169 Anzeigemaske, f16a Versatz); Zeichnung über die Einstellung
+  ContactorDisplayForm bzw. eigenes Formular; Kontaktliste aus den
   Funktionsschablonen des Artikels (Article.eod Klasse 99, fd + 21000[1/2]). Normblatt (Form.eod, z. B.
   „<Firma>_FN1_001“) trägt 12060 Kontaktspiegelabstand im Pfad (Projekt A: 60), 12061 Verschiebung, 12059 am Schaltzeichen.
 - Schrankaufbau -> Fork-Panelmodell: Funktionsdefinition 7 = Montageplatte -> <panel role="surface">; Artikel-
@@ -313,8 +314,8 @@ Daten, EPLAN-Hilfe); am PDF abgemessene Näherungen sind nicht erlaubt (wieder e
 - 1:n-Maßstab (11048): Eigenschaftstexte haben Papier-Schrifthöhe; Lagen in Modellmaß.
 
 **Offen (nicht belegt, nicht umgesetzt)**
-- Kontaktspiegel-Zeichnung (Zeilenraster, Symbolgröße, Spalten) – im EPLAN-Code suchen.
+- Kontaktspiegel-Zeichnung (Zeilenraster, Symbolgröße, Spalten) – siehe FORMATBESCHREIBUNG_EOD.md im Fork.
 - Zeilenabstand gestapelter Texte (bisher 1,35 × Schrifthöhe aus älterer Sitzung) – EPLAN RowSpacing/Schrift.
-- Klemmen-BMK bei versetzten Klemmen (welche zeigt es) – EsFunctionPlacementTools (ESBase).
+- Klemmen-BMK bei versetzten Klemmen (welche zeigt es) – nicht belegt.
 - Platzierungen ohne Makro: EPLAN zeichnet Rechteck mit BMK/Legendenposition (Hilfe), Lage der Texte unbekannt.
 - Kanäle/Schienen als reine Grafik (z. B. „&KU.180X80“): ohne Artikel kein Beleg für eine Rolle.

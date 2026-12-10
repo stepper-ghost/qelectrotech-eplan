@@ -251,7 +251,10 @@ QStringList EplanProjectImportDialog::arguments(const QString &script,
 			 QDir::toNativeSeparators(archive), QDir::toNativeSeparators(target)};
 	if (pdf) args << QStringLiteral("--pdf");
 	if (data_portal) args << QStringLiteral("--dataportal");
-	if (!collection) args << QStringLiteral("--ohne-sammlung");
+		// without the box the parts the import builds live only in the
+		// project (parts already in the company collection are still used);
+		// only --collection keeps them in the company collection
+	if (collection) args << QStringLiteral("--collection");
 		// Cancel closes the program's standard input: it then stops the
 		// QElectroTech runs it started, too
 	args << QStringLiteral("--stop-on-eof");

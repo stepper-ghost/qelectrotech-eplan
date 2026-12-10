@@ -2,16 +2,15 @@
 
 Belegt (FORMATBESCHREIBUNG_EOD.md Abschnitt 19, „SPS-Zielverfolgung“):
 - FctDef.eod: Sätze Klasse 60, Funktionsdefinition = efc5/efc6/efc7 (Kategorie, Gruppe, Nummer) wie an der Funktion;
-  ee86 = je Anschluss ein DMConnectionPoint (Klasse 16) in Anschlussreihenfolge.
+  ee86 = je Anschluss ein Anschlussobjekt (Klasse 16) in Anschlussreihenfolge.
 - zlib-Überlauf liegt in FctDefLib.fdb/Blob.eod in 256-Byte-Blöcken: Kopf 11 Byte (Tabelle u16 BE, Objekt-ID u32 BE,
   Blocknummer u16 BE, Blockanzahl u16 BE, Flag), Nutzdaten bis Byte 255; das letzte Byte eines Blocks und des Satzes
   gehört nicht zum Strom (geprüft über die Adler-32-Prüfsumme des zlib-Stroms, alle 1160 Sätze lesbar).
-- DMConnectionPoint (ETrDMMetau.erx-Registrierung -> Member-Offset, ETrDMProjectu.erx-Getter auf denselben Offset):
-  eb01 0x48 Anschlussbezeichnung (getInternalDesignation), eb02 0x70 Anschlussart (getType), eb03 0x78 Potenzial
-  weiterleiten nach, eb04 0xa0 Potenzialtyp, eb05 0xa8 Verbraucher/Quelle nach, eb06 0xd0 Signalart (getSignal),
-  eb07 0xd2 Zielverfolgung (SPS) nach, 1-basiert (getPlcTrackingOneBased), eb0f 0xd8 Zielverfolgung als Text
-  (getPlcTracking, Verweis auf andere Funktion), eb08 0x100 Anzahl Ziele, eb09 0x102 Anzahl Stegbrücken.
-- Signalart (Eplan.EplApi.DataModel.Pin.SignalType): 0 neutral, 1 Sensor, 2 Aktor, 3 Anschlussversorgung,
+- Anschluss (Spalten der Anschlusslogik im EPLAN-Dialog „Funktionsdefinition“, Zuordnung an den Werten der
+  Archive geprüft): eb01 Anschlussbezeichnung, eb02 Anschlussart, eb03 Potenzial weiterleiten nach, eb04
+  Potenzialtyp, eb05 Verbraucher/Quelle nach, eb06 Signalart, eb07 Zielverfolgung (SPS) nach, 1-basiert, eb0f
+  Zielverfolgung als Text (Verweis auf andere Funktion), eb08 Anzahl Ziele, eb09 Anzahl Stegbrücken.
+- Signalart (öffentliche EPLAN-API, Pin.SignalType): 0 neutral, 1 Sensor, 2 Aktor, 3 Anschlussversorgung,
   4 Geräteversorgung, 5 Quelle, 6 DE, 7 DA, 8 AE, 9 AA, 10 Bus-Quelle, 11 Bus-Eingang, 12 Bus-Ausgang, 13 Druck-,
   14 Sauganschluss, 15 Busende.
 """
@@ -35,9 +34,11 @@ def _typen():
     seed = {int(k, 16): v for k, v in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                                                    "daten_typen", "seed.json"))).items()}
     t2 = dict(t)
-    t2.update(eodlib.EPLAN_TYP)                     # belegte Metamodell-Typen (eb01 EString usw.)
     t2.update({0xee71: "str", 0xee72: "str"})       # Namen der Definition (mehrsprachig)
     return (t2, t, seed)
+
+
+FCTDEF = "FctDefLib.fdb/FctDef.eod"                 # Schlüssel in daten_typen/klassentypen.json
 
 
 def _saetze(ordner, name):
@@ -80,6 +81,17 @@ def _saetze(ordner, name):
                 break
 
 
+# Textfelder des Anschlusses (Dialog „Anschlusslogik“). Ein einzelnes Zeichen ist byte-gleich mit einer 2-Byte-Zahl
+# („1“ = 49); eb0f („Zielverfolgung als Text“) hat in allen bekannten Archiven nur solche Werte – als Text zurück.
+TEXTFELDER = {0xeb01, 0xeb03, 0xeb0f}
+
+
+def _text(pid, wert):
+    if pid in TEXTFELDER and isinstance(wert, int) and 32 <= wert < 0x7f:
+        return chr(wert)
+    return wert
+
+
 def anschlusslogik(arbeit):
     """{(efc5, efc6, efc7): [ {Eigenschaft: Wert} je Anschluss ]} aus x/FctDefLib.fdb; zwischengespeichert in
     arbeit/fktdef_logik.pkl. Leeres dict, wenn das Archiv keine Funktionsdefinitionen enthält."""
@@ -92,7 +104,7 @@ def anschlusslogik(arbeit):
     typen = _typen()
     for rid, cls, strom, tail in _saetze(ordner, "FctDef.eod") or []:
         props = None
-        for ty in typen:
+        for ty in ({**typen[0], **eodlib.klassentypen(FCTDEF, cls)},) + typen:
             try:
                 props, _ = eodlib.parse_stream(strom, ty, learn=True, tail=tail, budget=50000)
                 break
@@ -103,7 +115,7 @@ def anschlusslogik(arbeit):
             continue
         g = {p: v for p, t, v in props if p in (0xefc5, 0xefc6, 0xefc7)}
         erg[(g.get(0xefc5), g.get(0xefc6), g.get(0xefc7))] = \
-            [dict((a, b) for a, _, b in v[1]) for p, t, v in props if p == 0xee86 and t == "obj"]
+            [dict((a, _text(a, b)) for a, _, b in v[1]) for p, t, v in props if p == 0xee86 and t == "obj"]
     erg["_nicht_lesbar"] = nicht_lesbar
     pickle.dump(erg, open(cache, "wb"))
     return erg

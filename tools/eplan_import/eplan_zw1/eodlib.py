@@ -101,15 +101,23 @@ CANDS = ['s2', 'str', 'ref', 'b1', 'i4', 'kv', 'obj', 'd8', 'p16', 'rp', 'q32', 
 # enthalten Unsinnswerte (Fehllesungen). Belegte Typen je Eigenschaft fehlen noch (EPLAN-Persistenzschicht).
 AUSWEICHTYPEN = os.environ.get('EOD_AUSWEICHTYPEN', '0') == '1'
 
-# Belegte Typen aus dem EPLAN-Metamodell (daten_typen/eplan_metamodell_typen.json, Herkunft dort): bei unbekannten
-# IDs erster Typ, bei bekannten zweiter Versuch (Typ ist klassenabhängig, der Scan deckt nicht jede Klasse ab).
-EPLAN_TYP = {}
-if os.environ.get('EOD_EPLAN_TYPEN', '1') == '1':
-    _p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'daten_typen', 'eplan_metamodell_typen.json')
-    if os.path.exists(_p):
-        import json as _json
-        EPLAN_TYP = {int(k, 16): v['typen'][0] for k, v in _json.load(open(_p, encoding='utf-8'))['typen'].items()
-                     if len(v['typen']) == 1}
+# Klassenabhängige Typen (daten_typen/klassentypen.json, gelernt mit lerne_klassentypen.py aus .zw1-Archiven): der Typ
+# einer ID gilt nicht in jeder Klasse gleich (eb01/eb03 in Anschlussobjekten der Funktionsdefinitionen Text, sonst
+# 2 Byte). parse_stream(alt=klassentypen(datei, klasse)) nimmt sie als zweiten Versuch.
+_KLASSEN_TYP = {}
+_p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'daten_typen', 'klassentypen.json')
+if os.path.exists(_p):
+    import json as _json
+    for _d, _je in _json.load(open(_p, encoding='utf-8'))['typen'].items():
+        for _k, _t in _je.items():
+            _KLASSEN_TYP[(_d, int(_k))] = {int(i, 16): v for i, v in _t.items()}
+
+
+def klassentypen(datei, klasse):
+    """{ID: Typ} der in dieser Datei und Satzklasse abweichenden Typen (leer, wenn keine gelernt sind)."""
+    return _KLASSEN_TYP.get((datei, klasse), {})
+
+
 _STRUKTUR = {'dN', 'arrd', 'arr2', 'rp', 'blob'}       # q32 nicht: f412 erlernt q32, belegt EPoint3D (24 Byte)
 ABSCHNITTE = int(os.environ.get('EOD_ABSCHNITTE', '6'))   # Abschnittstrenner ff ff je Satz (bisher fest 1)
 
@@ -150,10 +158,10 @@ def rd(buf, pos, t):
     if t == 'p16':
         if pos+16 > L: raise Fail
         return struct.unpack_from('<dd', buf, pos), pos+16
-    if t == 'h16':                     # EMD5Hash / EGuid (EPLAN-Metamodell, z. B. ed1b/ed1c): 16 Byte roh
+    if t == 'h16':                     # Prüfsumme/GUID (z. B. ed1b/ed1c): 16 Byte roh
         if pos+16 > L: raise Fail
         return buf[pos:pos+16].hex(), pos+16
-    if t == 'p24':                     # EPoint3D (EPLAN-Metamodell, z. B. f413/f414)
+    if t == 'p24':                     # Punkt mit drei double (z. B. f413/f414)
         if pos+24 > L: raise Fail
         return struct.unpack_from('<3d', buf, pos), pos+24
     if t == 'str':
@@ -190,19 +198,20 @@ def rd(buf, pos, t):
 
 class Budget(Exception): pass
 
-def parse_stream(buf, types, learn=True, budget=200000, tail=0):
+def parse_stream(buf, types, learn=True, budget=200000, tail=0, alt=None):
     """Zweistufig: erst exakt das bisherige Verfahren (ein Abschnittstrenner, nur erlernte Typen); nur wenn das
-    scheitert, mit belegten EPLAN-Typen als zweitem Versuch und bis zu ABSCHNITTE Trennern. So bleiben alle bisher
-    lesbaren Sätze bitgleich."""
+    scheitert, mit den Typen @p alt ({ID: Typ}, meist klassentypen()) als zweitem Versuch und bis zu ABSCHNITTE
+    Trennern. So bleiben alle bisher lesbaren Sätze bitgleich."""
+    alt = alt or {}
     try:
-        return _parse_stream(buf, types, learn, budget, tail, erweitert=False)
+        return _parse_stream(buf, types, learn, budget, tail, erweitert=False, alt=alt)
     except (Fail, Budget):
-        if not (EPLAN_TYP or ABSCHNITTE > 1):
+        if not (alt or ABSCHNITTE > 1):
             raise
-        return _parse_stream(buf, types, learn, budget, tail, erweitert=True)
+        return _parse_stream(buf, types, learn, budget, tail, erweitert=True, alt=alt)
 
 
-def _parse_stream(buf, types, learn=True, budget=200000, tail=0, erweitert=False):
+def _parse_stream(buf, types, learn=True, budget=200000, tail=0, erweitert=False, alt=None):
     """Parst Eigenschaftsstrom; bei unbekannten IDs wird (falls learn) per Backtracking ein Typ gesucht.
     Gibt (props, neue_typen) zurück; props = Liste (pid, typ, wert) mit verschachtelten obj."""
     steps = [0]
@@ -245,11 +254,11 @@ def _parse_stream(buf, types, learn=True, budget=200000, tail=0, erweitert=False
             return seq(pos+11+8*n, term, acc + [(0x0381, 'arrD', (x, buf[pos+6], vals))], cont)
         t = T(pid)
         cands = [t] if t else (CANDS if learn else [])
-        e_ = EPLAN_TYP.get(pid)
-        if erweitert and t and e_ and e_ != t:
-            # Typ je ID hängt von der Klasse ab (Arc ec8c double, anderswo EPoint): erlernter Typ zuerst, der belegte
-            # EPLAN-Typ als zweiter Versuch – bisher lesbare Sätze bleiben unverändert
-            cands = [t, e_]
+        e_ = alt.get(pid) if alt else None
+        if erweitert and e_ and e_ != t:
+            # Typ je ID hängt von der Klasse ab: erlernter globaler Typ zuerst, der klassenabhängige als zweiter
+            # Versuch – bisher lesbare Sätze bleiben unverändert
+            cands = [t, e_] if t else [e_] + [c for c in CANDS if c != e_]
         if t and learn and AUSWEICHTYPEN:
             # Typ je ID gilt nicht in jedem Objekt (Phoenix: eb03 in ee86-Anschlussobjekten Text „2,3,4“ statt b1):
             # scheitert der bekannte Typ, die übrigen probieren. Bisher lesbare Sätze bleiben gleich (bekannter Typ zuerst).

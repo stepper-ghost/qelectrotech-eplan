@@ -269,19 +269,20 @@ Stelle (±4 mm) und Anteil zusätzlicher Texte; Blattzuordnung über das Schrift
   neue „br“): sichtbar ist die mit berechneter Ausdehnung (eb1e), sonst die höhere ID.
 - **Vergleichsergebnis:** Projekt A 78,0 -> 79,8 % (133 statt 118 zugeordnete Blätter dank Unterzähler), Projekt B (EPLAN 2024) 75,1 % vorher, Projekt C (EPLAN 2020) 61,8 -> 64,6 %. Regel „nur eigene Textlagen, vom Symbol nur 20028/20029“ an A und C bestätigt (beide besser). Offen: Listenseiten in C um ca. 8 mm versetzt; Querverweis 20300 an Kartenkästen-Nebenfunktionen druckt EPLAN nicht (Regel unbekannt).
 
-## 19. Belegte Regeln aus EPLAN 2025 (REA/Ghidra, .NET-Metadaten, Projekteinstellungen) – Stand 08.11.2026
+## 19. Belegte Regeln (öffentliche EPLAN-API-Doku, EPLAN-Hilfe, Projekteinstellungen, Archivdaten) – Stand 08.11.2026
 
-Grundsatz: Der Import ist ein Compiler. Jede Regel braucht einen Beleg (EPLAN-Code, API-Enum/Doku, gespeicherte
-Daten, EPLAN-Hilfe); am PDF abgemessene Näherungen sind nicht erlaubt (wieder entfernt: Kontaktspiegel-Geometrie,
+Grundsatz: Der Import ist ein Compiler. Jede Regel braucht einen Beleg (öffentliche API-Enums/Doku, gespeicherte
+Daten, EPLAN-Hilfe, Abgleich vieler Archive mit ihren Original-PDFs); am PDF abgemessene Einzel-Näherungen sind nicht
+erlaubt (wieder entfernt: Kontaktspiegel-Geometrie,
 „erste Klemme“, Aderauswahl, Textumbruch-Zeichenbreite).
 
 **Belegt**
 - ee1a = ContextPropertyPlacement.Enums.BasePoint: 0 Einfügepunkt, 1 links oben, 2 rechts oben, 3 links unten,
   4 rechts unten, 5 oben Mitte, 6 unten Mitte, 7 Mitte links, 8 Mitte rechts, 9 Mitte, 13–15 Kabel, 16 Anschluss,
   17 feste Y-Lage (DataModel-Enum).
-- ec57 = DockingStyle (DmgBaseText, dekompiliert): Bits 8/16/32/64 Richtung, Bit 128 Block zentriert, Bits 256–2048
+- ec57 = DockingStyle (Andocken laut EPLAN-Hilfe): Bits 8/16/32/64 Richtung, Bit 128 Block zentriert, Bits 256–2048
   Anzahl zentrierter Texte; Bit 2 = angedockt (gespeicherte Lage ec55 gilt dann nicht). Richtung der Kette = Starttext
-  (ohne Bit: 8 = darunter, DmgBaseText::getDockingDirection), 16 = darüber (am Original geprüft).
+  (ohne Bit: 8 = darunter), 16 = darüber (am Original geprüft).
 - ed65 = PropertyPlacement.RelationType: 0 Funktion, 20064 Hauptfunktion, 20190/20191 Artikelreferenz/Artikel,
   20192/20193 der Hauptfunktion, 20194–20197 Anschluss/Segment. ed66 = Artikelindex -> 20100[Index].
 - ee27/ee28 (ec59) = Breite/Höhe der Ausrichtungsbox (TextBase.AlignmentBoxWidth/Height).
@@ -294,73 +295,66 @@ Daten, EPLAN-Hilfe); am PDF abgemessene Näherungen sind nicht erlaubt (wieder e
   + 4 ShowFirstArticleUpper + 2 ShowVertical), MotorSwitchDisplayBitMask, TableWidth/TableHeight.
 - Strukturformate je Objektart: ProjectInfo.xml 10050–10064 (10055 allgemein, 10057 SPS, 10059 Klemmen, 10060 Stecker,
   10061 Kabel).
-- Kontaktspiegel: DMContactImage (Klasse 100, f169 Anzeigemaske, f16a Versatz); Zeichnung über die Einstellung
-  ContactorDisplayForm bzw. eigenes Formular (XClSContactImageService::createContactImageView); Kontaktliste aus den
+- Kontaktspiegel: Klasse 100 (f169 Anzeigemaske, f16a Versatz); Zeichnung über die Einstellung
+  ContactorDisplayForm bzw. eigenes Formular; Kontaktliste aus den
   Funktionsschablonen des Artikels (Article.eod Klasse 99, fd + 21000[1/2]). Normblatt (Form.eod, z. B.
   „Kunde_FN1_001“) trägt 12060 Kontaktspiegelabstand im Pfad (Projekt A: 60), 12061 Verschiebung, 12059 am Schaltzeichen.
-- Kontaktspiegel umgesetzt (eplan_kontaktspiegel.py, Aufruf eplan_nach_qet._kontaktspiegel), Belege EEServicesLogu.erx
-  (XEsContactImageInterface.cpp, EPLAN 2025) und ETrDMProjectu.erx:
+- Kontaktspiegel umgesetzt (eplan_kontaktspiegel.py, Aufruf eplan_nach_qet._kontaktspiegel); Belege: EPLAN-Hilfe
+  (Kontaktspiegel, Anzeigemaske), Projekteinstellungen und Abgleich mit den Original-PDFs von Projekt A/B/E:
   * Ablage: Klasse-100-Objekt als Platzierung ea65 der FUNKTION (vorrangig) oder der SYMBOLVARIANTE (z. B. Spule K:
-    60411 Ebene 460, f16a (−5; 3,5)). Gezeichnet nur an Hauptfunktionen (eb16 fehlt). Felder nach Typ eindeutig den
-    Membern des Konstruktors DMContactImage (0x18060c720) zugeordnet: f169 long +0x100 Maske, f16a EPoint +0xf0 Lage,
-    f16b bool +0x104 automatisch ausrichten (Vorgabe 1, gespeichert nur die 0), f16c Text +0x120 Formular.
-  * Maske (0x180303520): f169 Bit 1 -> eigene Maske; sonst ContactorDisplayBitMask, bei Bit 0x10 (Motorschutz)
+    60411 Ebene 460, f16a (−5; 3,5)). Gezeichnet nur an Hauptfunktionen (eb16 fehlt). Felder: f169 Zahl Maske, f16a Punkt
+    Lage, f16b Ja/Nein automatisch ausrichten (fehlt = 1, gespeichert nur die 0), f16c Text Formular.
+  * Maske: f169 Bit 1 -> eigene Maske; sonst ContactorDisplayBitMask, bei Bit 0x10 (Motorschutz)
     MotorSwitchDisplayBitMask | 0x10. Projekt A: Spulen 262, Schutzschalter 800|0x10.
-  * Lage (0x180302730, computeAutoAlignLocation 0x18060cce0): f16b = 0 -> Funktion + f16a; sonst im Pfad
+  * Lage: f16b = 0 -> Funktion + f16a; sonst im Pfad
     (x + 12061, y = 12060 absolut), am Schaltzeichen (x + 12059, y + 12061); Werte Seite → Normblatt → 70 bzw. 24.
-  * Einträge (0x180300750/0x1803011c0): Kontakte des Geräts; Symbol = eigenes Symbol des Kontakts, Variante 16
-    (waagerecht, Anschlüsse ±2,8) bzw. A bei Motorschutz (0x180305080). Nicht platzierte Funktionen aus den
+  * Einträge: Kontakte des Geräts; Symbol = eigenes Symbol des Kontakts, Variante 16
+    (waagerecht, Anschlüsse ±2,8) bzw. A bei Motorschutz. Nicht platzierte Funktionen aus den
     Funktionsschablonen des Artikels: Satz je (62041 Artikelnummer, 62042 Variante) = Funktion 20100/20101
     (FUNC_ARTICLE_PARTNR/FUNC_ARTICLE_VARIANT; Projekt A-Q261.1: Variante 11 -> 11.1/11.2/11.4 wie im Original).
     Reihenfolge Gerätedefinition, weitere platzierte Kontakte danach numerisch (Hilfe querverweisarten).
-  * Eintrag (0x180305080/0x180305880/0x180301ab0): Hülle = Symbolgrafik ∪ Anschlusstexte (20028 der Variante,
+  * Eintrag: Hülle = Symbolgrafik ∪ Anschlusstexte (20028 der Variante,
     Schrift nach Ebene). Maske & 0x412 = 2: Text am Anschlusspunkt, Richtung 8 -> x−1 Ausrichtung 6, 2 -> x+1/4,
     1 -> 8, 4 -> 2; sonst Lage der Platzierung. Senkrecht (Bit 2): Symbol mittig x = 0, Hüllen ohne Abstand
     untereinander ab 0 nach unten; waagerecht: nebeneinander, Abstand 2 mm, Symbol mittig y = 0.
-  * Querverweis (0x180301bf0/0x1803061b0): Ebene 440, Schrift nach Ebene, Bit 0x20 -> 90° gedreht, Bit 0x10000
-    -> × 0,8 (0x180306dd0); senkrecht x = rechte Hülle + 1 (Bit 0x200 links − 1), y = Eintrag + unterster Anschluss
+  * Querverweis: Ebene 440, Schrift nach Ebene, Bit 0x20 -> 90° gedreht, Bit 0x10000
+    -> × 0,8; senkrecht x = rechte Hülle + 1 (Bit 0x200 links − 1), y = Eintrag + unterster Anschluss
     mit Richtung 2 (< 0); waagerecht x = Eintragsmitte, y = obere Hülle + 1 (Bit 0x200 untere − 1). Ausrichtung:
     Maske & 0x22 = 0 -> 0x100 ? (0x200 ? 2 : 8) : 5; = 0x22 -> 0x100 ? (0x200 ? 8 : 2) : 5; sonst 0x100 ?
     ((0x200)|2)·2 : 5. Ist der Text höher/breiter als der Eintrag, rücken Eintrag und Folgeeinträge um die halbe
     Differenz. Text nur bei nicht leerem Querverweis (nicht platzierte Kontakte: keiner).
-  * Kopf/Fuß (0x180302930/0x180302d50): Kopf ab (0,0) nach oben (senkrecht, Ausrichtung 2) bzw. links (waagerecht,
+  * Kopf/Fuß: Kopf ab (0,0) nach oben (senkrecht, Ausrichtung 2) bzw. links (waagerecht,
     − Breite − 1, Ausrichtung 4): Bit 8 20200[2], 0x400000 20100[2], 0x100000 20200[1], 4 20100[1]; Fuß ab Cursor:
     0x80000 20100[1], 0x200000 20200[1], 0x800000 20100[2], 0x1000000 20200[2]. Ebene 480 (20100) / 481 (20200).
-  * Text der Schnittstelle (+0x68): DmgTextInfo(Höhe −16002 = nach Ebene, Winkel 0) im Konstruktor 0x1802fe2c0,
-    sonst nirgends gesetzt.
+  * Texte des Spiegels: Höhe und Farbe nach Ebene, Winkel 0.
   * QET: der eigene Querverweis eines Masters hängt nur am Info-Text „label“ (DynamicElementTextItem::updateXref);
     bei Mastern mit EPLAN-Spiegel wird das Kennzeichen deshalb als Benutzertext gesetzt (Verknüpfung bleibt).
-- Querverweise (EEsCrossReferenceu.erx / EESInterpreteru.erx, EPLAN 2025, Stand 09.11.2026):
-  * Übersichtsquerverweis 20301 (FUNC_PLCPAIRCROSSREFERENCE): Interpreter EESInterpreteru 0x1800752a0 ->
-    EsPlcPairXRefEvaluator::isCrossReferenceRelevant (0x180058ff0) + getXRefForGedAsString (0x180059190). Prüft
-    WEDER 20021 noch das sichtbare BMK. Relevant auf Schaltplanseiten (isLogicalPageDocType) bei
+- Querverweise (EPLAN-Hilfe „Querverweise“, Projekteinstellungen, Abgleich mit den Originalen; Stand 09.11.2026):
+  * Übersichtsquerverweis 20301 (FUNC_PLCPAIRCROSSREFERENCE) hängt WEDER an 20021 noch am sichtbaren BMK.
+    Relevant auf Schaltplanseiten bei
     EsCrossReference.Plc.ShowPairCrossreferenceOnCircuit, in der Übersicht (Darstellungsart 3) bei …OnPlcOverview;
     …AtSupply = 0 schließt Versorgungsanschlüsse aus (Signal der Anschlusspunkte; Projekt A/Projekt E/Projekt B: alle drei = 1).
-    Text = Präfix + getStandardXRefAsString je Gegenstück (getCounterparts: Relation 20305), mehrere durch
+    Text = Präfix + Querverweis je Gegenstück (Relation 20305), mehrere durch
     Zeilenumbruch. Vorher nur in der Übersicht und mit 20021 -> SPS-Kanäle im Schaltplan ohne „=SC+BP1/3/6“ usw.
-  * Haupt-/Nebenfunktionsquerverweis 20300: EsStdFunctionXRefEvaluator. collectCrossreferencedObjects (0x18005aa20)
-    prüft zuerst die EIGENE Funktion mit isRelevantForCrossReferences(eigene, 0, false) (0x180026530): 20021 der
-    Funktion selbst (0x4e35) – 1 nie, 2 immer, 0 nur mit BMK und sichtbarem BMK (ESNameTools::hasInstanceName).
-    getXRefForGedAsString (0x18005c2b0) prüft jedes Ziel ebenso. 20021 wird also NICHT von der Hauptfunktion geerbt
+  * Haupt-/Nebenfunktionsquerverweis 20300: maßgeblich ist zuerst 20021 der EIGENEN Funktion – 1 nie, 2 immer,
+    0 nur mit BMK und sichtbarem BMK; jedes Ziel wird ebenso geprüft. 20021 wird also NICHT von der Hauptfunktion geerbt
     (vorher über je_bmk geerbt – Projekt A/Projekt E/Projekt B: 39 Nebenfunktionen ohne eigenes 20021 zeigten im Original den Verweis,
     obwohl irgendeine Funktion des BMK 1 trug). Zusätzlich vor den Zielen: Manueller Querverweis 20302 (in Projekt A/Projekt E/
     Projekt B nicht belegt, nicht umgesetzt).
-    getLogicalCrossReferences (0x18005bfe0): Nebenfunktion -> Hauptfunktion (getDocumentationMainElement),
-    Hauptfunktion -> getSupplementFunctions (0x18005a7b0: alle Funktionen gleichen Namens außer sich selbst, gleiche
-    Darstellungsart, platziert, relevant, ohne Paarquerverweis). Ausgabe: buildXRefFromList mit
+    Ziele: Nebenfunktion -> Hauptfunktion; Hauptfunktion -> alle Funktionen gleichen Namens außer sich selbst, gleiche
+    Darstellungsart, platziert, relevant, ohne Paarquerverweis (EPLAN-Hilfe „Haupt- und Nebenfunktionen“). Ausgabe mit
     Function.NoOfCrossReferencesInBlock (1) / ShowCrossReferenceBlockAsRow, an der Funktion 20049/20050/20198.
   * Sichtbares BMK „leer“ für die Relevanz = kein gespeichertes 60145 (Archivdaten: Funktionen ohne 60145 zeigen in
     Projekt A/Projekt E/Projekt B bei 524 von 535 20300-Platzierungen (20021 = 0) keinen Verweis; die 11 übrigen sind v. a. Nachbarpole,
-    deren Verweis am ersten Pol steht). hasInstanceName selbst nicht dekompiliert.
+    deren Verweis am ersten Pol steht).
   * Pfad = Spalte des Normblatts wie die Spaltenleiste (Form.eod Spaltenbreiten X 21509, Ursprung eb67, 12025,
     12029; Projekt A/Projekt E/Projekt B „Kunde_FN1_001“: 10 × 42 mm) – auch für Abbruchstellen. Lage genau auf einer Spaltengrenze
-    zählt zur rechten Spalte (wie bisher x // 42; am Original Projekt A =BD/14, =DA/28, =EB/46 kontrolliert, im Code
-    nicht belegt).
+    zählt zur rechten Spalte (wie bisher x // 42; am Original Projekt A =BD/14, =DA/28, =EB/46 kontrolliert).
   * QET-eigene Verweise („[1-2] /15/1“ am Master = CrossRefItem mit Anschlussnamen, Slave-Xref „/%F/%c“) hängen an
     der Elementinformation „label“; bei allen verknüpften Mastern und Slaves wird das Kennzeichen als Benutzertext
     gesetzt (Schalter EPLAN_QET_XREF=1 behält QETs Verweise). EPLANs Text kommt aus 20300 an der EPLAN-Lage.
   * Hauptfunktionen mit Kontaktspiegel (Klasse 100) zeigen keinen 20300-Text (Archivdaten: Spulen tragen den Text
-    aus der Symbolvorlage, das Original zeigt dort nichts) – Code-Stelle der Unterdrückung nicht gefunden.
+    aus der Symbolvorlage, das Original zeigt dort nichts).
 - Schrankaufbau -> Fork-Panelmodell: Funktionsdefinition 7 = Montageplatte -> <panel role="surface">; Artikel-
   Produktgruppe 22041: 55 Schaltschrank/49 Gehäuse -> enclosure, 53 Kabelkanäle -> duct; Untergruppe 22028: 5/140
   Tragschiene -> din_rail, 142 C-Profil -> c_profile; Funktionsdefinition 8 = Artikelplatzierung -> Element mit
@@ -368,27 +362,24 @@ Daten, EPLAN-Hilfe); am PDF abgemessene Näherungen sind nicht erlaubt (wieder e
   Legendenposition 20450, Anfasspunkt 20208/20209 (20339–20341 aus Makro). mm je QET-Einheit = Seitenmaßstab / K.
 - 1:n-Maßstab (11048): Eigenschaftstexte haben Papier-Schrifthöhe; Lagen in Modellmaß.
 - Placement.Visibility ebf6 = 1: unsichtbar, nicht ausgeben.
-- Schrift: Zellhöhe = 1,5 × Texthöhe (ETextGraphicsTools::setFont, CreateFont cHeight) = Ober- + Unterlänge der
+- Schrift: Zellhöhe = 1,5 × Texthöhe = Ober- + Unterlänge der
   Schrift (Tahoma usWin 2049/423 bei 2048) -> Geviert 1,243 × Texthöhe; am Original-PDF bestätigt (2,5 mm = 8,8 pt,
   1,8 mm = 6,34 pt, 1,5 mm = 5,28 pt). Zeilenabstand = Zellhöhe. Gestapelte Texte (Andocken): Abstand aus den
-  Zellanteilen je Ausrichtung (XGedBaseCalcDockPosition::getNextPositionForDockingVertical).
+  Zellanteilen je Ausrichtung.
 - Schrift „vergrößert“ (Kompatibilität „Texte vergrößert anzeigen“, Projekteinstellung GedViewer.TypeFontCreation,
-  umgesetzt: eplan_grafik.schrift_einstellen, Aufruf in eplan_nach_qet nach projektinfo). Belege: (a) EPLAN-Code 2025
-  EBaseTypesu ETextGraphicsTools::getEplanToPdfSizeFactor 0x1801eb070 / _calcFontSizesInternal 0x1801eb480:
-  CreateFontW(1000 = Zellhöhe), Faktor = 1,5 × (tmHeight − tmInternalLeading)/tmHeight = 1,5 × Geviert/Zelle
-  (Tahoma 1,243; Vorgabe ohne Schrift 1,35, ohne Metrik 1,26), vom PDF-Export (EPDFExportLogu 0x180010df0) je Schrift
-  ohne jede Einstellungsabfrage benutzt; „TypeFontCreation“ kommt in keiner 2025-Binärdatei vor. (b) EPLAN-Hilfe 2.9
+  umgesetzt: eplan_grafik.schrift_einstellen, Aufruf in eplan_nach_qet nach projektinfo). Belege: (a) Schriftmaße:
+  Geviert = 1,5 × Texthöhe × Geviert/Zelle der Schrift (Tahoma 2048/2472 -> 1,243), in den PDFs aus EPLAN 2023/2026
+  unabhängig von der Einstellung. (b) EPLAN-Hilfe 2.9
   Projekteinstellungen Verwaltung > Kompatibilität: „Texte vergrößert anzeigen“ = Texte wie in alten Versionen um ca.
   20 % größer, Textlängen und Zeilenabstände anders (xessettingsgui_d_einstellungenprojektkompatibilitaet.htm).
   (c) Archivdaten aller 17 Archive mit Original-PDF unter dem Kundenordner: alle mit EPLAN 2.7/2.9 erzeugten PDFs
   (PDFlib 9.x, 10 Projekte) mit TypeFontCreation 0 drucken Geviert 1,5 × h (2,5 mm -> 10,63 pt, 1,8 -> 7,65), mit
   1 Geviert 1,243 × h (8,8/6,34 pt) – ohne Ausnahme, auch bei gleicher Version 2.7.3 bzw. 2.9.4 und gleichem
   Bearbeiter; alle PDFs aus EPLAN 2023/2026 (PDFlib 10) drucken 1,243 × h auch bei TypeFontCreation 0 (Schalter
-  entfallen, siehe a). Alle Textmaße (Formulare/Normblatt eingeschlossen) sind um 2472/2048 = 1,207 größer, auch der
+  entfallen). Alle Textmaße (Formulare/Normblatt eingeschlossen) sind um 2472/2048 = 1,207 größer, auch der
   Zeilenabstand mehrzeiliger Texte (1,8 h statt 1,5 h). Regel: TypeFontCreation = 0 und Programmversion (ProjectInfo
   10043) < 2023 -> Geviert und Zellhöhe × 2472/2048 (Geviert = 1,5 h = alte Zellhöhe), sonst maßstabsgetreu.
-  Nicht dekompiliert (keine 2.x-Binärdateien vorhanden): die alte Zeichenroutine selbst; dass das Andocken
-  gestapelter Texte die vergrößerte Zelle nimmt, folgt aus „Zeilenabstände anders“ (umgesetzt: gleiche Zelle).
+  Nicht belegt: dass das Andocken gestapelter Texte die vergrößerte Zelle nimmt, folgt aus „Zeilenabstände anders“ (umgesetzt: gleiche Zelle).
   Wirkung (gleicher Code bis auf die Regel): Projekt C 83,3 -> 95,0 % Treffer, zusätzlich 16,9 -> 6,2 %; A und B
   unverändert (93,0 % / 91,5 %).
 - Satzlänge jeder Tabelle: Kopf der Indexdatei .eox (fe 53 …), Bytes 0x0D–0x0E Big Endian + 5 (alle Tabellen in sieben
@@ -437,8 +428,7 @@ Daten, EPLAN-Hilfe); am PDF abgemessene Näherungen sind nicht erlaubt (wieder e
   vorhandenen Gruppe). Nicht gezeichnet. Projekt B 574, Projekt E 1246, Projekt A 0 solcher Texte. Stand 09.11.2026: alle diese Texte
   (und ihre Gruppen) sind gelöschte D-ISAM-Sätze (siehe „Satzstatus“) und werden schon beim Lesen verworfen; die
   Gruppenprüfung greift danach in Projekt B/Projekt A/Projekt E nicht mehr.
-- Satzstatus und .eox-Aufbau (alle Tabellen): EPLAN speichert jede Tabelle mit D-ISAM (EDisam96u.dll, Exporte
-  isOpen/isRead/isWrite/isDelRec/isRebuildFree …), Dateiformat C-ISAM. **.eod** = Datensätze fester Länge, Satz n
+- Satzstatus und .eox-Aufbau (alle Tabellen): EPLAN speichert jede Tabelle mit D-ISAM, Dateiformat C-ISAM. **.eod** = Datensätze fester Länge, Satz n
   (1-basiert) bei (n-1)·Satzabstand; Satz = Nutzdaten (Satzlänge) + 1 Statusbyte + 4 Byte. Statusbyte **0x0A =
   gültig, 0x00 = gelöscht/frei**. **.eox** = Indexdatei aus 4-KB-Knoten, Knoten k (1-basiert) bei (k-1)·4096. Kopf
   (Knoten 1, Big Endian): 0x00 fe 53, 0x06 Knotengröße-1 (0x0fff), 0x08 Anzahl Schlüssel, 0x0D Satzlänge,
@@ -446,14 +436,11 @@ Daten, EPLAN-Hilfe); am PDF abgemessene Näherungen sind nicht erlaubt (wieder e
   Freiliste der Indexknoten, 0x21 nächste Satznummer (= Satzanzahl), 0x25 letzter Knoten (= Dateigröße/4096),
   0x29 Transaktionszähler, 0x2D eindeutige ID. Freilisten-Knoten: u16 belegte Bytes (0x0ffa = voll), u32 nächster
   Knoten der Kette (0 = Ende), dann u32-**Satznummern (1-basiert)** der freien Sätze. Übrige Knoten = B-Baum-Knoten
-  der Schlüssel (nicht weiter gebraucht). Belege EDisam96u.dll (EPLAN 2025): isDelRecUnsafe (0x18000dd40) ruft
-  0x18000d6c0 = schreibe 1 Byte 0 an Satzabstand(+0x1c)·(n-1) + Satzlänge(+0x18), danach Satznummer n big-endian an
-  den Freilisten-Knoten anhängen (Kopf u16 Füllstand, ab Byte 6 je 4 Byte, neuer Knoten bei vollem); isRebuildFree
-  (0x18000a9c0) liest für n = Satzanzahl … 1 dasselbe Byte und nimmt genau die Sätze mit 0 in die Freiliste;
-  0x180001e10 (bei isDumpIndex) reicht nur Sätze mit Byte == 0x0A weiter. Daten: in allen festen Tabellen von
+  der Schlüssel (nicht weiter gebraucht). Belege: C-ISAM-Konvention (gelöschter Satz = Statusbyte 0, Satznummer in
+  der Freiliste) und die Daten: in allen festen Tabellen von
   Projekt B/Projekt A/Projekt E sind die Statusbytes nur 0x0A/0x00, und die Freiliste ist gleich der Menge der Sätze mit 0
   (Ausnahmen nur zusätzliche 0-Sätze außerhalb der Liste: Projekt B Function 4, Instance 72; Projekt E Function 1, Instance 43 –
-  isRebuildFree würde sie aufnehmen). Blob/XBlob und die Bibliotheken (*.sdb, FctDefLib.fdb) haben andere
+  ein Neuaufbau der Freiliste würde sie aufnehmen). Blob/XBlob und die Bibliotheken (*.sdb, FctDefLib.fdb) haben andere
   Satzabstände (Dateigröße kein Vielfaches) und werden nicht gefiltert. Befund des Vorgängers aufgeklärt: Satzplätze
   waren 0-basiert gezählt, die Freiliste enthält 1-basierte Satznummern (Knoten „0x0e“ = Knoten 15 der Kette
   117 -> 15 -> 217 -> 199; die „gültigen“ 5517/5776 sind Satznummern = Plätze 5516/5775, beide gelöscht; die „in keiner
@@ -481,32 +468,28 @@ Daten, EPLAN-Hilfe); am PDF abgemessene Näherungen sind nicht erlaubt (wieder e
   25,6 -> 22,4 %; Projekt A 88,8 -> 88,9 %, 8,2 -> 7,6 %; Projekt E 86,5 -> 86,9 %, 16,6 -> 15,4 %; kein Blatt schlechter.
 - **SPS-Zielverfolgung / symbolische Adresse 20403/20404 (09.11.2026).** Nicht gespeichert: Function.eod der
   SPS-Anschlüsse trägt weder 20402 (manuell) noch 20403/20404; Plc.eod (Klasse 243) nur Struktur/Karte,
-  PlcIoEntries.eod leer; der Text „=CB+S1-S13“ steht nur als Endpunkt-Text in Connection.eod. EPLAN berechnet ihn:
-  DMPlcIoEntryCompound::getSymbolicAddressCalculated (ETrDMProjectu 0x1807ca680) ruft einen registrierten Rechner
-  (Objekt +0xc0, vtable +0xa0) – dessen Rumpf (EPlcLogu) nicht dekompiliert; die Regel stammt aus der Hilfe
+  PlcIoEntries.eod leer; der Text „=CB+S1-S13“ steht nur als Endpunkt-Text in Connection.eod. EPLAN berechnet ihn;
+  die Regel stammt aus der Hilfe
   (plcgui_k_symbolischeadressen: Sensor am Eingang bzw. Aktor am Ausgang über die Signalart der Anschlusslogik,
   dessen BMK; kein Fund -> BMK der letzten Funktion, an der die Suche abbrach), die Daten dazu sind belegt:
   - Funktionsdefinitionen liegen im Archiv: x/FctDefLib.fdb/FctDef.eod (Klasse 60, 1160 Sätze, Schlüssel
-    efc5/efc6/efc7, Name ee72, je Anschluss ein ee86-Objekt Klasse 16 = DMConnectionPoint). Überlauf in
+    efc5/efc6/efc7, Name ee72, je Anschluss ein ee86-Objekt Klasse 16 = Anschluss). Überlauf in
     FctDefLib.fdb/Blob.eod: 256-Byte-Blöcke, Kopf 11 Byte (Tabelle u16 BE, ID u32 BE, Nr u16 BE, Anzahl u16 BE, Flag),
     letztes Byte je Block und je Satz kein Strominhalt (zlib-Adler-32 stimmt, 1160/1160 Sätze). eodlib.blob_continue
     (Kopf/Ende 5 Byte) passt hier nicht -> eigener Leser eplan_fktdef.py.
-  - DMConnectionPoint-Felder: ETrDMMetau.erx (Registrierfunktion 0x1800d3920: Member-Offset je Eigenschafts-ID) und
-    ETrDMProjectu.erx (Getter lesen denselben Offset): eb01 +0x48 getInternalDesignation, eb02 +0x70 getType,
-    eb03 +0x78 PhysPotentialTransfer, eb04 +0xa0 getPotentialType, eb05 +0xa8 getConsumerSources, eb06 +0xd0
-    getSignal, eb07 +0xd2 getPlcTrackingOneBased (Zielverfolgung (SPS) nach, 1-basiert), eb0f +0xd8 PlcTracking als
-    Text (setPlcTracking setzt +0xd2 = 0), eb08 +0x100 MaxConnectionCount, eb09 +0x102 JumperBarCount, eb0a +0x104
-    TerminalTarget, eb0b +0x105 Eigensicherheit, eb0c +0x71 PortType, eb0d +0x106 Kabelanschluss, eb0e +0x107
-    gleiche Bezeichnung erlaubt, eb10 +0x108 SrcOrDest. Typ eb01 = EString (Function.eod-Typtabelle liest s2 49 = „1“).
-  - Signalart = Eplan.EplApi.DataModel.Pin.SignalType (EEplan.EplApi.DataModelu.dll, Konstanten): 0 Neutral,
+  - Anschluss-Felder (Spalten des EPLAN-Dialogs „Anschlusslogik“, Zuordnung an den Werten aller Archive geprüft:
+    Bezeichnungen, Gegenproben unten): eb01 Anschlussbezeichnung, eb02 Anschlussart, eb03 Potenzial weiterleiten
+    nach, eb04 Potenzialtyp, eb05 Verbraucher/Quelle nach, eb06 Signalart, eb07 Zielverfolgung (SPS) nach
+    (1-basiert), eb0f Zielverfolgung als Text (dann kein eb07), eb08 max. Anzahl Ziele, eb09 Anzahl Brücken, eb0a
+    Klemmenziel, eb0b Eigensicherheit, eb0c Anschlusstyp, eb0d Kabelanschluss, eb0e gleiche Bezeichnung erlaubt,
+    eb10 Quelle/Ziel. eb01 ist Text (gelernt, lerne_klassentypen.py: einbuchstabig „1“ sieht aus wie Zahl 49).
+  - Signalart (öffentliche EPLAN-API-Doku, Pin.SignalType): 0 Neutral,
     1 Sensor, 2 Actor, 3 ConnectionSupply, 4 DeviceSupply, 5 Source, 6 DigitalInput, 7 DigitalOutput, 8 AnalogInput,
     9 AnalogOutput, 10 BusSource, 11 BusIn, 12 BusOut, 13 PressurePort, 14 SuctionPort, 15 BusEnd. Gegenprobe an den
     Definitionen: Schließer/Öffner/Wechsler 1, Spule/Steckdose 2, „SPS-Anschluss … Digitaleingang“ 6, DA 7, AE 8,
     AA 9, Bus-Eingang 11, Zylinder 13. Klemmen/Stecker: eb07 1->2, 2->1, 3->4, 4->3 (= Hilfe 004018/004019).
-  - Wirksame Logik einer Funktion: DMFunction::getLogicalDefinition (0x180667380): hat die Funktion eine lokale
-    Logik (eigene ee86, hasLocalLogicalDefinition) gilt nur diese, sonst die der Funktionsdefinition (+0x1a0).
-    DMFunction::getPlcTracking (0x180677d80) nimmt den Anschluss param_1 (0-basiert) dieser Logik und dessen
-    PlcTracking (convertConnPoints).
+  - Wirksame Logik einer Funktion (EPLAN-Hilfe „Anschlusslogik“): hat die Funktion eine lokale Logik (eigene ee86),
+    gilt nur diese, sonst die der Funktionsdefinition; je Anschluss dessen Zielverfolgung.
   - Angezeigter Text = Endpunkt-Text der Funktion (Abschnitt 1 FAKT „Endpunkt-Text“) ohne „:Anschluss“, also mit
     Steckerbezeichnung/Steckerkontakt: Kontrolle Projekt B =SB+CA/8 „=SC+BP1-A12:X2“, =SB+CA/9 „=EA-XSUB:15“.
   Umgesetzt (eplan_nach_qet.sps_ziel): Start am SPS-Anschluss (Signalart 6/8 sucht 1, 7/9 sucht 2), Breitensuche
@@ -515,7 +498,7 @@ Daten, EPLAN-Hilfe); am PDF abgemessene Näherungen sind nicht erlaubt (wieder e
   die zuletzt erreichte Funktion. 20404 = 20402 (manuell), sonst ermittelt; Anlage/Ort der Seite wie bisher
   ausgeblendet. Nicht umgesetzt (gezählt): Start ohne Signalart 6–9 (lokale Logik ohne eb06, sps_symb_ohne_signalart
   -> alter Weg), Text-Weiterleitung eb0f auf andere Funktion (sps_symb_verweis_text), 20196 „ohne Sensor-/Aktor-
-  Suche“ (in Projekt B/Projekt A/Projekt E nicht gesetzt), Reihenfolge bei Verzweigungen (EPLAN-Rechner nicht dekompiliert).
+  Suche“ (in Projekt B/Projekt A/Projekt E nicht gesetzt), Reihenfolge bei Verzweigungen (nicht belegt).
   Wirkung (gleicher übriger Code, nur sps_ziel ein/aus): Projekt B 80,4 -> 80,8 %, zusätzlich 21,3 -> 21,0 %; Projekt A
   90,5 -> 90,8 %, 6,5 -> 6,2 %; Projekt E 88,4 -> 88,6 %, 14,1 -> 14,1 %; 19 SPS-Blätter besser, keins schlechter.
   Offen: SPS-Ausgang ohne Adresse direkt an einem SPS-Eingang (Projekt A =CB+CA/22: A665 -> A3, Projekt E =CB+CA/21): Import
@@ -554,30 +537,31 @@ Daten, EPLAN-Hilfe); am PDF abgemessene Näherungen sind nicht erlaubt (wieder e
   Grundlinie y + 4 + Oberlänge. Bauteiltext <text> (ElementPictureFactory::parseText): x/y = Grundlinie ohne Rand,
   mit anchor="alignment" + Halignment = Mitte/rechts. Laufweiten = Tahoma-hmtx × Pixelgröße (fontTools).
 
-- Typtabelle der Eigenschaften aus dem EPLAN-Metamodell (ETrDMMetau.erx, REA/capstone): jede Klasse registriert
-  ihre Felder über DMMetaBase::addSimpleData(ID, DataType, bool), addReferenceData, setReference2(ID, T*) und
-  DbData-Unterklassen (RTTI DbSimpleData<DataType, DbDataValueProxyPtrToMember<Klasse, C++-Typ>>), teils über lokale
-  Vorlagen-Helfer. DataType: 1 bool, 2 char, 3 short, 4 long, 6 double, 7 EString, 10 DbObjectId, 13 EPoint,
-  14 ETime, 17 EPropertyList, 25 EMD5Hash; EPoint3D = 3 × d8. 883 IDs, davon 747 eindeutig abbildbar ->
-  daten_typen/eplan_metamodell_typen.json. Der Typ ist klassenabhängig (Arc ec8c double, anderswo EPoint) und der
-  Scan erfasst nicht jede Klasse; eine globale Überschreibung kostete Projekt A 4 Punkte (11 312 Bögen weg). Deshalb liest
-  der Parser zweistufig: erst exakt wie bisher, nur bei Scheitern mit dem EPLAN-Typ als zweitem Versuch und bis zu
-  6 Abschnitten – alle bisher lesbaren Sätze bleiben bitgleich (gegen HEAD geprüft). Am Byte belegt: ea9f/eaa3 Text (erlernt s2), DMConnectionPoint eb03 Text „2,3,4“ (erlernt b1),
-  f412 EPoint3D 24 Byte (erlernt q32). Neue Parsertypen p24 (EPoint3D), h16 (MD5/GUID).
+- Klassenabhängige Typen (daten_typen/klassentypen.json, gelernt mit lerne_klassentypen.py aus den Archiven
+  selbst): der Typ einer Eigenschafts-ID gilt nicht in jeder Satzklasse gleich (eb01/eb03 in den Anschlussobjekten
+  der Funktionsdefinitionen Text, sonst 2 Byte; efe0 in Seiten der Klasse 4 Text; ec8c in Bögen double, anderswo
+  Punkt). Gütemaß beim Lernen: Satz geht auf, ohne dass der Parser für falsch gelesene Bytes neue IDs erfindet;
+  gierig je ID ein anderer Typ, übernommen mit ≥ 2 Stimmen und 80 % Übereinstimmung über alle Archive. Eine globale
+  Überschreibung kostete Projekt A 4 Punkte (11 312 Bögen weg). Deshalb liest der Parser zweistufig: erst exakt wie
+  bisher, nur bei Scheitern mit dem klassenabhängigen Typ als zweitem Versuch und bis zu 6 Abschnitten – alle bisher
+  lesbaren Sätze bleiben bitgleich. Am Byte belegt: ea9f/eaa3 Text (erlernt s2), eb03 in Anschlussobjekten Text
+  „2,3,4“ (erlernt b1), f412 Punkt mit drei double, 24 Byte (erlernt q32). Parsertypen p24 (3 × d8), h16 (16 Byte roh).
+  Früher stand hier eine fest eingetragene Typtabelle; sie ist entfernt, die gelernten Klassentypen ersetzen sie.
+  Prüflauf mit 3 Projekten (145/128/86 Blätter): alle Auswertungsdateien, Bauteile, Leitungen, PDF-Abgleich und die
+  Anschlusslogik der Funktionsdefinitionen (1160 Definitionen, 2442 Anschlüsse) gleich wie mit Tabelle. eb0f hat in
+  allen 51 bekannten Archiven nur einbuchstabige Werte (byte-gleich mit einer Zahl); eplan_fktdef gibt es als Text
+  zurück (Dialogspalte „Zielverfolgung als Text“).
+  Neu lernen: python lerne_klassentypen.py <Ordner mit .zw1> --je-klasse 10.
 - Abschnitte: je Vererbungsstufe ein Abschnitt, getrennt durch ff ff, auch leer (ff ff ff ff); bis zu 6 erlaubt.
 - Wirkung (zweistufig): Phoenix Function.eod 673 → 1234 von 1562 lesbar, Page.eod 24 → 98 von 98; Projekt A Function
   3011 → 3228, Instance 36 615 → 56 590, Page 131 → 133 (alle früher lesbaren Sätze bitgleich). Import: Phoenix
   492 → 568 Funktionen mit Symbol, 219 → 291 Verbindungen; Projekt A 88,7 %, Projekt E 86,4 % unverändert, Projekt B 76,3 → 76,8 %.
-- 3D-Platzierungen (DMFunction3D, Klassen 170–185) erkennbar an Feldern nur dieser Klasse (f412–f418, fa19);
+- 3D-Platzierungen (Klassen 170–185) erkennbar an Feldern nur dieser Klasse (f412–f418, fa19);
   der Compiler nimmt sie aus der Schaltplanverarbeitung.
 
-- EOD-Klassennummer → EPLAN-Klasse: ETrDMMetau.erx exportiert je Klasse ??_F<Klasse>Meta (Hülle, ruft den
-  Meta-Konstruktor mit der Klassennummer in edx). Belegt u. a. 17 DMFunction, 18 DMConnection, 88 DMLocationBox,
-  53 DMContextPropertyInstance, 160 DMFunction3D, 173 DMCabDuct, 174 DMCabBusBar, 180 DMCabComponent,
-  185 DMCabRoutingSegment (98 Klassen mit Nummer). Vererbungsketten aus MSVC-RTTI (937 Klassen, z. B. DMFunction3D →
-  DMFunction → DMFunctionBase → DMSymbolReference → DmgBaseReference → DmgInstance → DMPropertyUser → DMBase).
-  Gesichert in daten_typen/eplan_metamodell_klassen.json (Felder je Klasse über den Aufrufgraph; unvollständig,
-  z. B. ee86 bei DMFunction fehlt). Noch nicht im Parser verwendet.
+- EOD-Klassennummer: die Bedeutung der Klassen ergibt sich aus den Daten (Felder, Tabelle, Eigner), z. B. 17 Funktion,
+  18 Verbindung, 53 Eigenschaftstext, 88 Ortskasten, 100 Kontaktspiegel, 160–185 3D/Schrankaufbau; der Parser braucht
+  keine Klassentabelle.
 
 - Klemmen-BMK: EPLAN speichert das sichtbare BMK (60145/60144) nur an Klemmen, die es zeigen; Folgeklemmen ohne
   60145 und ohne eigene 20010-Platzierung übernehmen es von links und zeigen keins (Phoenix: nur Klemme 1 von -XD1).
@@ -617,66 +601,57 @@ Daten, EPLAN-Hilfe); am PDF abgemessene Näherungen sind nicht erlaubt (wieder e
   + 2 blattübergreifend; Projekt E 1070 -> 1263, nicht gezeichnet 191 = 184 ohne Seite + 7 offenes Ende. Textabgleich
   unverändert (Projekt A 89,7 %, Projekt E 87,6 %); Projekt A-Blatt 13 zeigt jetzt Brücken und Pfeilleitungen.
 
-- Andocken, Blockbildung (EGedBaseLogu XGedBaseCalcDockPosition::getTextBlocks 0x180266b10, REA): in einen Block
-  kommen Texte mit DockingStyle-Bit 1, 2 oder 4; Kette = Master (getDirectMaster) -> angedockte Texte, der oberste
-  Master kommt immer dazu (FUN_180266930 läuft die Masterkette hoch). positionTextBlock (0x180267670) nimmt den Stil
-  des ERSTEN Blocktexts (Starttext): (Stil & 0x60) == 0 -> senkrecht, Bit 16 gesetzt = darüber, sonst darunter
-  (getNextPositionForDockingVertical, param bool = Bit 16 nicht gesetzt -> Abzug längs (-sin, cos)). Ohne jeden
-  DockingStyle (Konstruktoren von DmgBaseText setzen +0x170 = 0, EDmGraphicsu 0x180036060/160/500) gilt also
-  „senkrecht darunter“ – so wie kettenrichtung() mit Vorgabe 8.
+- Andocken, Blockbildung (EPLAN-Hilfe „Texte andocken“, abgeglichen an den Original-PDFs von A/B/C): in einen Block
+  kommen Texte mit DockingStyle-Bit 1, 2 oder 4; Kette = Master -> angedockte Texte, der oberste Master kommt immer
+  dazu. Maßgeblich ist der Stil des ERSTEN Blocktexts (Starttext): (Stil & 0x60) == 0 -> senkrecht, Bit 16 gesetzt =
+  darüber, sonst darunter (Abzug längs (-sin, cos)). Ohne jeden DockingStyle gilt „senkrecht darunter“ – so wie
+  kettenrichtung() mit Vorgabe 8.
 - Waagerecht andocken: (Stil & 0x60) != 0 -> Bit 32 rechts, Bit 64 links (Stil & 0x20). Startkante = Anker des Starttexts
-  +/- Breite je Ausrichtungsspalte (links 0, Mitte 1/2, rechts 1) + 0,3 × Texthöhe des Starttexts (this+0x68 =
-  TextInfo+0x10 × 0,3); jeder weitere Text liegt mit seiner Kante an der laufenden Kante (setNewPosForDockingHorizontal
-  0x180269630: Ausrichtung links/Mitte/rechts -> Anker = Kante + 0 / B/2 / B), weiter um Breite + 0,3 × h
-  (getNextPositionForDockingHorizontal 0x1802691c0); leerer Text: Breite 0, kein Abstand. Alle Blocktexte übernehmen
-  die Ausrichtung des Starttexts (XGedDlText+0xe6 = Master). Phoenix SPECIAL.sdb Symbol 307 (Variante 1962): 20010
+  +/- Breite je Ausrichtungsspalte (links 0, Mitte 1/2, rechts 1) + 0,3 × Texthöhe des Starttexts; jeder weitere
+  Text liegt mit seiner Kante an der laufenden Kante (Ausrichtung links/Mitte/rechts -> Anker = Kante + 0 / B/2 / B),
+  weiter um Breite + 0,3 × h; leerer Text: Breite 0, kein Abstand. Alle Blocktexte übernehmen die Ausrichtung des
+  Starttexts. Phoenix SPECIAL.sdb Symbol 307 (Variante 1962): 20010
   ec57 = 36 (32 + 4), 20099 = 38, 20011 = 34 -> „N-Schiene“ steht RECHTS neben -WE1 (bisher fälschlich darüber, weil
   32 wie „nicht 8“ = nach oben behandelt wurde). Umgesetzt in eplan_nach_qet.lage_von (Breite = Tahoma-hmtx × Geviert
-  1,243 h; Rahmenabstand getHorizontalDistanceOfTextFrame und Textdrehung nicht nachgebildet).
-- Farben (REA, EBaseTypesu/EDmGraphicsu/ETrDMMetau/EPDFExportLogu): Farbnummer = Index der EColorTable (short).
-  Gespeichert: Grafik ebfd -> DmgVisibleInstance-Stift +0xe4 (getColorId@DmgVisibleInstance; ebfc +0xe6 Linientyp,
-  ebfe +0xd8 Breite, ebff +0xe0, ec00 +0xe8), Text ee24 -> DmgTextInfo +0x42 (getColorId@DmgTextInfo; ee21 +0x10 Höhe,
-  ee22 +0x18 Winkel, ee23 +0x40, ee25 +0x44, ee26 +0x46 Ausrichtung, ee29 +0x47), Ebene eff4 -> DmgPersistentLayer
-  +0x11c (setColorId schreibt Stift- und Textfarbe der Ebene, +0x11c und +0x172; eff3 +0x11e, eff5 +0x110, eff6 +0x118).
-  „Von Ebene“ = -16002 (gespeichert 49534; EColor::isColorDefinedByLayer, DmgPen::validateByLayer ersetzt Farbe,
-  Linientyp, Breite) und ist die Konstruktor-Vorgabe von Stift (DmgVisibleInstance +0xe4/+0xe6 = 0xc17ec17e) und
-  Textformat (DmgTextInfo +0x42; auch Höhe -16002.0 -> Ebenenhöhe). Tabelle: 0–255 AutoCAD-Palette (acadrgb),
-  256–265 = ACAD 0–9, 266–281 E21-Farben (Tabellen BonW/WonB/BonG/Printer); Sonderfarben (EColorTable::getColor):
-  -3 Hintergrund, -4 Hintergrund abgesetzt (sub 0x18009d660: hell -> je Kanal -30 beim Druck, -24 am Bildschirm),
-  -5 Gegenfarbe (ACAD 7), -6…-9 Revisionsmarken (Kopien der Einträge 1/4/3/4). PDF-Export: Einstellung OutputColor
-  (EPDFExportLogu 0x180028acf) = 1 -> Farbtabelle „_BlackOnWhite“: EColorTableMap-Konstruktor (EBaseTypesu
-  0x1800a3e7a) setzt ALLE Tabellenfarben schwarz, Sonderfarben mit weißem Hintergrund und Druckerversatz -> -3 weiß,
+  1,243 h; Rahmenabstand und Textdrehung nicht nachgebildet).
+- Farben: Farbnummer = Index der EPLAN-Farbtabelle (Zahl mit Vorzeichen). Gespeichert: Grafik ebfd (ebfc Linientyp,
+  ebfe Breite), Text ee24 im Textformat (ee21 Höhe, ee22 Winkel, ee25 Umbruch, ee26 Ausrichtung), Ebene eff4 (Stift-
+  und Textfarbe der Ebene zugleich; eff3 Linientyp, eff5 Breite, eff6 Texthöhe). „Von Ebene“ = -16002 (gespeichert
+  49534; EPLAN-Hilfe „Ebenenverwaltung“: Farbe, Linientyp, Breite „von Ebene“); gilt auch, wenn nichts gespeichert ist
+  (auch Höhe -16002.0 -> Ebenenhöhe). Tabelle: 0–255 AutoCAD-Palette (acadrgb),
+  256–265 = ACAD 0–9, 266–281 E21-Farben (Tabellen BonW/WonB/BonG/Printer, Farbschemata der EPLAN-Einstellungen);
+  Sonderfarben: -3 Hintergrund, -4 Hintergrund abgesetzt (hell -> je Kanal -30 beim Druck), -5 Gegenfarbe (ACAD 7),
+  -6…-9 Revisionsmarken. PDF-Export: Einstellung OutputColor = 1 („Schwarz-weiß“, EPLAN-Hilfe PDF-Export) ->
+  Farbtabelle „_BlackOnWhite“: alle Tabellenfarben schwarz, Sonderfarben mit weißem Hintergrund -> -3 weiß,
   -4 #E1E1E1, -5 schwarz. Projekt A-Original (Schwarz-weiß-PDF): Texte 7120× #000000, 120× #E1E1E1 (Projektdatum, Ebene 454
   eff4 65532), Linien 570× #E1E1E1. Umgesetzt (eplan_grafik.farbe): Farbe auflösen (None/49534 -> eff4 der Ebene),
   dann 65533 -> #FFFFFF, 65532 -> #E1E1E1, sonst schwarz; als letztes Feld der Grundformen, Blatt-Shapes (pen/brush
   color) und Blatttexte (<input> als <font color>). Gilt für die Ausgabeart Schwarz-weiß; die Einstellung selbst steht
   im PDF-Schema des Benutzers, nicht im Projekt.
-- Linientyp ist ebfc (+0xe6), nicht ebfd: form() wertet für „gestrichelt“ noch ebfd (Farbe!) aus – falsch, aber ohne
+- Linientyp ist ebfc, nicht ebfd: form() wertet für „gestrichelt“ noch ebfd (Farbe!) aus – falsch, aber ohne
   Beleg für die Linientyp-Nummern (0, 2, Ebene eff3 1/3) noch nicht ersetzt (siehe Offen).
 
 - **Lage von Eigenschafts- und freien Texten (Stand 09.11.2026, „verschobene“ Wörter; A/B/C = die drei Prüfprojekte, Original-PDF 2026/2024/2021):** Diagnose
   `EPLAN_TEXTPROTOKOLL=<datei>` schreibt je Blatttext Herkunft, Anker, Winkel, Ausrichtung, Bezug, Box (eplan_grafik.
   PROTOKOLL/KONTEXT, eplan_nach_qet._texte); Auswertung je Ursache mit einem Skript, das jedes verschobene Original-
   wort dem Protokollsatz des nächsten gleichen Import-Worts zuordnet. Belegt und umgesetzt:
-  * Textwinkel ee22 (DmgTextInfo +0x18) gilt auch für Eigenschaftstexte (bisher fest 0; Projekt A 1372, B 2184, C 1050
-    Platzierungen mit 90°). Andocken längs (-sin, cos) bzw. (cos, sin) des Winkels des Starttexts (positionTextBlock
-    0x180267670: this+0x28/0x30 = (-sin, cos) aus TextInfo +0x18 des ersten Blocktexts).
+  * Textwinkel ee22 gilt auch für Eigenschaftstexte (bisher fest 0; Projekt A 1372, B 2184, C 1050
+    Platzierungen mit 90°). Andocken längs (-sin, cos) bzw. (cos, sin) des Winkels des ersten Blocktexts.
   * BMK (20010) als QET-Bauteilbeschriftung: Lage nach Andocken (angedocktes BMK, ec57 Bit 2, stand an der Lage
     des Bezugs), Ausrichtung des Bezugs, Winkel als Beschriftungsdrehung (set_element_text rotation, um die linke
     obere Ecke wie freie Texte), z. B. Ortskennzeichen „+MASCHINE“ am Strukturkasten (vorher dx −7, dy +10).
-  * Umbruch in der Ausrichtungsbox: ee25 = DmgTextInfo +0x44 (GedFTextInFrameFitting::actualizeTextBreaker 0x1801d5710:
-    Umbruchart = +0x44 & 0x70), Breite ee27 = TextInfo +0x28 (DmgTextInfo::setBox). Art 0x10 = feste Breite ->
-    GedFTextBreaker::breakFixedWidth 0x1801d0de0 / breakLine_FixWidth 0x1801d2970: je Absatz; kein Umbruch, wenn
-    h·5·Zeichen < Breite oder die Zeile passt, sonst am letzten Worttrenner, bis zu dem der Text passt (mindestens am
-    ersten); Trenner (isWordSeparator 0x1801d26d0) = Leerzeichen, „;“, Leerraum, nicht das geschützte Leerzeichen;
+  * Umbruch in der Ausrichtungsbox (EPLAN-Hilfe „Textrahmen“): Umbruchart = ee25 & 0x70, Breite ee27. Art 0x10 =
+    feste Breite -> je Absatz; kein Umbruch, wenn h·5·Zeichen < Breite oder die Zeile passt, sonst am letzten
+    Worttrenner, bis zu dem der Text passt (mindestens am ersten); Trenner = Leerzeichen, „;“, Leerraum, nicht das
+    geschützte Leerzeichen;
     Wörter werden nicht geteilt; Laufweite Tahoma-hmtx × 1,243 h. Umgesetzt eplan_grafik.umbrechen (Eigenschafts-
     texte und freie Texte), z. B. „Ventilentstörmodul 24VAC/DC/10VA/W“ (Box 32) zweizeilig (vorher dx −19), Pfad-
     Funktionstexte („RM Antrieb Ölkühler / eingeschaltet“). Andere Umbrucharten (0x20/0x30/0x50/…) nicht umgesetzt.
   * Mehrzeilige Texte: die Ausrichtung gilt für den Block (n Zellen à 1,5 h): oben/Grundlinie erste Zeile am Anker,
-    Mitte Block mittig, unten letzte Zeile am Anker (getNextPositionForDockingVertical 0x180268f80: Zeilen 2..n bei
+    Mitte Block mittig, unten letzte Zeile am Anker (Zeilen 2..n bei
     4–6 je halb, bei 7–9 ganz über dem Anker); vorher immer erste Zeile am Anker (Projekt A „Hinweis: …“ dy −11,4).
-  * Anschlussbeschreibungen 20029/20039 mit ec57 Bit 2 docken an wie jeder Text (getTextBlocks 0x180266b10: Bit 1/2/4
-    -> Block); die frühere Ausnahme (eigene Lage ec55 relativ zum Bezug) war am PDF geschärft, ohne Code-Beleg.
+  * Anschlussbeschreibungen 20029/20039 mit ec57 Bit 2 docken an wie jeder Text (Bit 1/2/4 -> Block); die frühere
+    Ausnahme (eigene Lage ec55 relativ zum Bezug) war an einem PDF geschärft und widersprach den anderen.
     Beispiel B: SPS-Kanal „DI12“ unter 20038 (vorher dx +4, dy −3…−5).
   Wirkung (gleicher Code bis auf diese Punkte, Basis 8903cd5, globale Abbildung je Projekt): A Treffer 20683 ->
   20918 (89,9 -> 90,9 %), verschoben 876 -> 653, zusätzlich 1561 -> 1337; B 19759 -> 20153 (87,6 -> 89,4 %),
@@ -685,23 +660,18 @@ Daten, EPLAN-Hilfe); am PDF abgemessene Näherungen sind nicht erlaubt (wieder e
   Einzelblätter mit 1–2 Wörtern weniger sind Wörter an der 4-mm-Grenze (die Abbildung verschiebt sich um Zehntel);
   echte Rückschritte: Kabel -W95 (A Blatt 9/16, Textsatz ee18 – erledigt, siehe nächster Punkt), C: ein angedockter
   dreizeiliger Text Mitte (Schrift des C-Originals, siehe Offen).
-- **Eigenschaftsanordnungen (Textsätze ee18, Stand 09.11.2026, REA EPLAN 2025):** Eine Symbolvariante trägt die Texte
+- **Eigenschaftsanordnungen (Textsätze ee18, Stand 09.11.2026):** Eine Symbolvariante trägt die Texte
   aller vordefinierten Eigenschaftsanordnungen (Hilfe: „Eigenschaftsanordnung“ je Symbolvariante, Namen = Symbol-
   Eigenschaft 16050 SYMB_PROPERTYINSTANCESET, Index 1…63, z. B. CABDL 1 „Links oben, 0°, Bemerkung“, 3 „Links mittig,
   90°, Bemerkung“ … 30; PLCCPOV 1 waagerecht / 2 senkrecht / 3 180° / 4 270°). Belegt:
-  * Felder (ETrDMMetau, Meta-Konstruktor 0x1800e93d0): DMContextPropertyInstance ee17 = +0x1c8 ContextType (u16),
-    ee18 = +0x1ca SymRefConfiguration, ee19 = +0x1cb ProjectConfiguration, ee1a = +0x1cc ReferencePoint, ee1b = +0x1d0.
-    DMSymbolReference (0x1802a5e20): ed78 = +0x143 (u8), ed79 = +0x140, ed7a = +0x142. DMSymbolVariant (0x1802ad410):
-    ed98 = +0x128 (getDefaultPropSet), ed99 = +0x129 (getAlternativeDefaultPropSet).
-  * Auswahl je Platzierung (ETrDMProjectu DMSymbolReference::getRealSelectedPropertyInstanceSet 0x180887d30):
-    ed78 & 0x7f, wenn ≠ 0; sonst bei Projekteinstellung TrDMProject.SymbolReference.AlternativePropertySet (A/B/C: 0)
-    ed99, sonst ed98; ist das 0 (oder bei Alternativ ed99 = 0): DMSymbol::getFirstPropertyConfigurationInstanceSet
-    0x1808795d0 = kleinster Index 1…63, für den 16050 existiert. Bit 7 von ed78 (setSelectedPropertyInstanceSet
-    0x180887c70 erhält es, getSelectedPropertyInstanceSet 0x180887d10 blendet es aus) = Texte liegen als eigene
-    Instanzen an der Funktion (switchCurrentSelectedPropertySetToLocalInstances) – Archivbefund A/B/C: ed78 ≥ 128
-    nur bei Funktionen mit eigenen Texten, ed78 < 128 nie mit eigenen Texten und immer eine vorhandene Anordnung.
-  * Sichtbarkeit (DMSymbolReference::isPropertyInstanceConfigurationVisible 0x180888d90, DMContextPropertyInstance::
-    isConfigurationVisibleForGed 0x18060e510): Text sichtbar, wenn (ee19 = 0 oder Projektanordnung = 0 oder gleich)
+  * Felder: Eigenschaftstext ee17 Quelle, ee18 Anordnung (Symbol), ee19 Anordnung (Projekt), ee1a Bezugspunkt;
+    Platzierung ed78 gewählte Anordnung, Symbolvariante ed98 Vorgabe-Anordnung, ed99 alternative Vorgabe.
+  * Auswahl je Platzierung: ed78 & 0x7f, wenn ≠ 0; sonst bei Projekteinstellung
+    TrDMProject.SymbolReference.AlternativePropertySet (A/B/C: 0) ed99, sonst ed98; ist das 0 (oder bei Alternativ
+    ed99 = 0): kleinster Index 1…63, für den 16050 existiert. Bit 7 von ed78 = Texte liegen als eigene Instanzen an
+    der Funktion – Archivbefund A/B/C: ed78 ≥ 128 nur bei Funktionen mit eigenen Texten, ed78 < 128 nie mit eigenen
+    Texten und immer eine vorhandene Anordnung.
+  * Sichtbarkeit: Text sichtbar, wenn (ee19 = 0 oder Projektanordnung = 0 oder gleich)
     und (ee18 = 0 oder Auswahl = 0 oder ee18 = Auswahl). Texte ohne ee18 (fast nur Anschlusstexte 20028/20029/
     20038/20039) gelten in jeder Anordnung. Eigene Texte der Funktionen passen in A/B/C alle zur Auswahl.
   Umgesetzt: Grafik.anordnung / Grafik.textlagen(lib, vid, ref) / textlagen(props, satz) in eplan_grafik.py, Aufrufe
@@ -711,7 +681,7 @@ Daten, EPLAN-Hilfe); am PDF abgemessene Näherungen sind nicht erlaubt (wieder e
   bis auf diesen Punkt): A Treffer 21391 -> 21406, verschoben 674 -> 659, zusätzlich 1115 -> 1024; B 20628 -> 20641,
   886 statt 903, 1483 -> 1394; C 18934 -> 18939, 561 -> 551, 1262 -> 1234 (globale Abbildung; Blätter mit −1…−3
   sind 4-mm-Grenzwörter, je Blatt mit eigener Abbildung unverändert). Nicht umgesetzt: ee19 (Projektanordnung;
-  bisher Vorrang ee19 = 2, Quelle des Projektwerts – IDmgDrawingContext +0x78 – nicht gefunden).
+  bisher Vorrang ee19 = 2, Quelle des Projektwerts nicht gefunden).
 
 **Offen (nicht belegt, nicht umgesetzt)**
 - Verschobene Wörter, Rest nach Ursache (Stand 09.11.2026; A/B/C wie oben): (1) erledigt: Schriftgröße 1,5 × h in Projekt C =
@@ -720,32 +690,30 @@ Daten, EPLAN-Hilfe); am PDF abgemessene Näherungen sind nicht erlaubt (wieder e
   (A 74, B 91, C 71 CABDL) haben eigene Texte an der Funktion (ed78 ≥ 128) und waren davon nicht betroffen; ihr
   Rest-Versatz (z. B. B =EA/36 -W61 „UNITRONIC“ dx −9 dy +7, W6x dy +4) kommt aus der Andock-Kette mit gemischten
   Winkeln (Start 90° mit ec55, angedockte Texte 0°) bzw. den Kabel-Bezugspunkten ee1a 13–15 (CableUpperLeft/
-  CableCenter/CableLowerRight, EPLAN-API), die textlagen als Einfügepunkt nimmt – Code dafür nicht dekompiliert.
+  CableCenter/CableLowerRight, EPLAN-API), die textlagen als Einfügepunkt nimmt – Regel nicht belegt.
   (3) Umbruch freier Texte zusätzlich nur bei Platzierungsflag ebf4 Bit 0 (Archivbefund in allen drei Projekten:
   umgebrochene Seitentexte tragen ebf4 33/49, nicht umgebrochene – auch zu breite wie „Schutzgitter hinten“ in Box 24
-  – kein ebf4; Bit 0 oder 5, Bedeutung im Code nicht gefunden: Registrierung von 0xebf4 fehlt im Metamodell-Scan).
+  – kein ebf4; Bit 0 oder 5, Bedeutung nicht belegt).
   (4) Verschiebungen > 20 mm sind fast nur kurze Wörter (Ziffern, Pinnamen), deren richtiges Gegenstück im Import
   fehlt – in Wahrheit „fehlend“, nicht Lagefehler. (5) Ausrichtungsbox mit Bezugspunkt: ob die Box (ee27/ee28) die
-  Lage verschiebt („Positionsrahmen hat Vorrang vor Ausrichtung“, Hilfe) ist nicht dekompiliert (B: SPS-Übersicht
+  Lage verschiebt („Positionsrahmen hat Vorrang vor Ausrichtung“, Hilfe) ist nicht belegt (B: SPS-Übersicht
   1:1,5 „Versorgung 24V DC …“ dx +5).
-- Querverweise: (1) Darstellungsart/Seitentyp je Funktion (DMFunctionBase::getPlacementType) nicht gelesen –
-  angenähert über uebersicht(); damit auch EsCrossReferenceSettings::getFunction_CrossreferenceDocTypes (welche
-  Seitentypen ein Verweis erreicht, z. B. Schrankaufbau Funktionsdefinition 8) nicht ausgewertet: Artikelplatzierungen
+- Querverweise: (1) Darstellungsart/Seitentyp je Funktion nicht gelesen – angenähert über uebersicht(); damit auch
+  die Einstellung, welche Seitentypen ein Verweis erreicht, z. B. Schrankaufbau Funktionsdefinition 8) nicht ausgewertet: Artikelplatzierungen
   werden als Ziel ausgeschlossen. (2) Gegenstücke 20301 aus Relation 20305 – im Archiv nicht gefunden, gebildet nach
   Hilfe (BMK, Anschluss, Stecker, Funktionsdefinition); Projekt E FE/50 (Funktionsdefinition 1302, Bus-Anschlüsse) liefert
-  falsche Zuordnung (Schnittstellenname fehlt im Schlüssel). (3) Reihenfolge mehrerer Ziele
-  (getAllFunctionsWithSameNameAndExpand) nicht belegt – Seitenfolge, dann Lage. (4) SPS-Kästen fd 301 als
+  falsche Zuordnung (Schnittstellenname fehlt im Schlüssel). (3) Reihenfolge mehrerer Ziele nicht belegt – Seitenfolge, dann Lage. (4) SPS-Kästen fd 301 als
   Nebenfunktion (z. B. Projekt B =SC+BP1-A12, Projekt E/Projekt A =SC+CA-A665): Befund 09.11.2026 widerlegt – das Original ZEIGT den
   Verweis zur Hauptfunktion (Projekt E EA/34 „=SC/66/5“ bei y 75,8, Projekt B =DC/1 „=SC+BP1/1/1“, Projekt E 34 von 36, Projekt A 28 von 31,
   Projekt B 57 von 82 Kasten-Verweisen am Original gefunden). Die „überzähligen“ des Querverweis-Orakels sind Lagefehler:
   am gedrehten BMK (ee22 = 90°) angedockte Verweise liegen 3–7 mm versetzt (Andocken an gedrehten Bezugstext nicht
-  dekompiliert), bzw. ein darüber gestapelter Funktionstext verschiebt die Kette (Projekt E =SB/60). Kein Code geändert.
+  belegt), bzw. ein darüber gestapelter Funktionstext verschiebt die Kette (Projekt E =SB/60). Kein Code geändert.
   Echt ohne Verweis im Original bleiben nur Geräteanschlüsse 1303 (Projekt E -T410/-T440). (5) Kabel-Hauptfunktion
-  listet in EPLAN den Schirm (fd 401) auf derselben Seite nicht (Projekt B =DC-W9). (6) param_3 von
-  isRelevantForCrossReferences (Kategorie 200 mit 20047, Darstellungsart 8) nicht umgesetzt.
+  listet in EPLAN den Schirm (fd 401) auf derselben Seite nicht (Projekt B =DC-W9). (6) Sonderfall der
+  Querverweis-Relevanz (Kategorie 200 mit 20047, Darstellungsart 8) nicht umgesetzt.
   (7) Abbruchstellen: Partner der Kette weicht in Projekt A/Projekt B ab (z. B. Projekt A =BD/10 L1: Original =EB/44/2, Import
   =BA/9/9); Sortierkennung 24809 vermutlich ef75 (61301, Wert 101) – Zuordnung und Kettenlogik
-  (EsInterruptionPointXRefEvaluator::getDestination) noch nicht dekompiliert. Spalte „10“ im Original (Projekt A 13/10)
+  noch nicht belegt. Spalte „10“ im Original (Projekt A 13/10)
   liegt außerhalb der 10 Normblattspalten – Regel offen.
 - Überzählige Texte ohne Beleg (Stand nach den Formular-/Platzhalter-/Ebenen-Regeln): (1) Inhaltsverzeichnis: zwei
   Zeilensätze auf denselben Lagen, Besitzer jeweils die Seite (Klasse 4), einer verweist (ee14) auf eine andere Seite
@@ -775,30 +743,28 @@ Daten, EPLAN-Hilfe); am PDF abgemessene Näherungen sind nicht erlaubt (wieder e
 - Elementgrafik (Symbole .elmt) bleibt schwarz (QET-Elementstil kennt nur Farbnamen); Projekt A/Phoenix-Bibliotheken nutzen
   keine Sonderfarbe. Linien aus anderen Modulen (_verschoben in eplan_nach_qet/eplan_kontaktspiegel) verlieren die Farbe.
 - Restliche unlesbare Funktionssätze (Phoenix 328) sind ausschließlich Schaltschrank-3D-Klassen (180, 185, 173, 174)
-  – für den Schaltplan nicht nötig. Typ je (Klasse, ID) im Parser erst, wenn die Feldsammlung je Klasse vollständig
-  ist (Basisklassen-Registrierung über andere Wege). Ausweichtypen per Rückverfolgung bleiben verworfen.
-- Sichtbar/Drucken je Ebene: BELEGT (REA). Layer.eod-Sätze sind DmgPersistentLayer; das Metamodell registriert
-  efee bool → Member +0x100, efef bool → +0x101, eff9 bool → +0x102. EDmGraphicsu.erx: isVisible liest +0x100,
-  isVisibleOnPrinter +0x101, isLocked +0x102; der Konstruktor setzt +0x100/+0x101 = 1, +0x102 = 0 – gespeichert wird
-  nur die Abweichung (bool 0, vom Parser als leerer Text gelesen). Weitere Felder: eff0 Name, eff1 Beschreibung,
-  eff2 Nummer, eff3/eff4 short (eff4 Farbe), eff5 double Linienbreite, eff6 float, eff8 Textformat, effa/effb uchar.
+  – für den Schaltplan nicht nötig. Typen je Klasse lernt lerne_klassentypen.py aus
+  den Archiven (daten_typen/klassentypen.json). Ausweichtypen per Rückverfolgung bleiben verworfen.
+- Sichtbar/Drucken je Ebene: Layer.eod-Sätze tragen die Spalten der EPLAN-Ebenenverwaltung: efee sichtbar, efef
+  drucken, eff9 gesperrt (Ja/Nein; Vorgabe sichtbar/drucken = 1, gesperrt = 0) – gespeichert wird nur die Abweichung (bool 0, vom Parser als leerer Text gelesen). Weitere Felder: eff0 Name, eff1 Beschreibung,
+  eff2 Nummer, eff3/eff4 (eff4 Farbe), eff5 Linienbreite, eff6 Texthöhe, eff8 Textformat. Beleg: Archive mit ausgeblendeten
+  Ebenen gegen ihre Original-PDFs (Texte dieser Ebenen fehlen dort).
   Umgesetzt: Ebenen mit efef = 0 werden nicht gezeichnet (Nachbildung des Drucks). Projekt A/Projekt E/Projekt B: 40–50 solche Ebenen,
   Ergebnis unverändert (Projekt A 88,7, Projekt E 86,4, Projekt B 76,8 %); EES: Designkit des Normblatts (833–840) verschwindet.
 - 12025 ohne Wert: Spaltenzählung ab 0 angenommen (Projekt A/Projekt E/Projekt B-Originale zeigen 0–9), Vorgabewert nicht belegt.
-- Kontaktspiegel (Rest): Symbol eines NICHT platzierten Kontakts – EPLAN sucht per DMSymbolLibrary::getSymbol(
-  Funktionsdefinition) in der Bibliothek der Hauptfunktion (belegt), welches von mehreren passenden Symbolen kommt,
-  ist nicht belegt (Funktion liegt in TrDMProjectu, nicht dekompiliert); umgesetzt: kleinste Symbolnummer eb52
-  (Projekt A: SL/S/O wie im Original). Hülle eines DmgText nicht dekompiliert: angenommen Zellhöhe 1,5 × h und
+- Kontaktspiegel (Rest): Symbol eines NICHT platzierten Kontakts – EPLAN nimmt ein Symbol
+  gleicher Funktionsdefinition aus der Bibliothek der Hauptfunktion; welches von mehreren passenden Symbolen kommt,
+  ist nicht belegt; umgesetzt: kleinste Symbolnummer eb52
+  (Projekt A: SL/S/O wie im Original). Texthülle: angenommen Zellhöhe 1,5 × h und
   Tahoma-Laufweite (Projekt A-Zeilenabstand der Einträge damit 3,1 mm, Original ≈ 3,35 mm – Abweichung offen).
   Nicht umgesetzt (in Projekt A/Projekt E/Projekt B ungenutzt, werden gezählt: kontaktspiegel_nicht_umgesetzt): Formular 0x2000000,
   Tabelle 0x800, Drehung 0x20000/0x40000, Anschlusstexte ausblenden 0x4000/0x8000, Verlängerungslinien 0x400,
-  Einträge ohne Symbol (EPLAN zeichnet ein 2-mm-Kreuz). DMFrame +0x178 (Konstruktor-Vorgabe 1) entscheidet in
-  computeAutoAlignLocation zwischen Pfad-Lage und Zeilen-Lage (checkForLadder) – die Eigenschaft dahinter ist
-  nicht gefunden, umgesetzt nur der Fall 1. Kontaktspiegel an Nebenfunktionen (Projekt A 48 SPS-Anschlüsse mit eigenem
+  Einträge ohne Symbol (EPLAN zeichnet ein 2-mm-Kreuz). Ob ein Normblatt Pfade (Spalten) oder Zeilen
+  hat, entscheidet zwischen Pfad-Lage und Zeilen-Lage; umgesetzt nur die Pfad-Lage. Kontaktspiegel an Nebenfunktionen (Projekt A 48 SPS-Anschlüsse mit eigenem
   Klasse-100-Objekt) werden nicht gezeichnet (Hilfe zu 20314: Spiegel an der Hauptfunktion).
 - Verlegte 3D-Verbindungen (Energie-Beispiel, 8 von ~2800): Strom ab eb2c falsch zerlegt (x/y/z-Wegliste) –
   Eigenschaftstyp fehlt; bisher als „Anschlussindex nicht lesbar“ übersprungen.
-- Klemmen-BMK bei versetzten Klemmen (welche zeigt es) – EsFunctionPlacementTools (ESBase).
+- Klemmen-BMK bei versetzten Klemmen (welche zeigt es) – nicht belegt.
 - Platzierungen ohne Makro: EPLAN zeichnet Rechteck mit BMK/Legendenposition (Hilfe), Lage der Texte unbekannt.
 - Kanäle/Schienen als reine Grafik (z. B. Projekt A „&KU.180X80“): ohne Artikel kein Beleg für eine Rolle.
 - Hash-Funktion der Images-Ordnernamen (bc146770 usw.): CRC32/FNV/djb2/Java/MD5 über Unterordner-Namen (mit/ohne

@@ -55,16 +55,23 @@ def norm(nr):
 
 class Sammlung:
     def __init__(self, wurzel=None):
+        # wurzel: wohin neue Bauteile geschrieben werden (während symbole.nur_im_projekt() der Ordner des Laufs);
+        # gesucht wird dort und in der Firmensammlung, deren Bauteile S.datei() beim Setzen in den Lauf kopiert
         self.wurzel = wurzel or S.COMPANY
         self.index = collections.defaultdict(list)       # Bestellnr -> [(rel, link_type, anschlüsse, aufbau)]
         self.ordner = {}                                   # Bestellnr -> vorhandener Ordner (rel)
-        for d, _, fs in os.walk(self.wurzel):
-            rel_d = os.path.relpath(d, self.wurzel)
+        wurzeln = [self.wurzel]
+        if wurzel is None and os.path.normcase(os.path.abspath(S.FIRMA)) != os.path.normcase(os.path.abspath(self.wurzel)):
+            wurzeln.append(S.FIRMA)
+        gesehen = set()
+        for basis, d, fs in ((b, d, fs) for b in wurzeln for d, _, fs in os.walk(b)):
+            rel_d = os.path.relpath(d, basis)
             if rel_d.split(os.sep)[0] in ("EPLAN-Import", "Plaene"):
                 continue
             for f in fs:
-                if not f.endswith(".elmt"):
+                if not f.endswith(".elmt") or os.path.join(rel_d, f) in gesehen:
                     continue
+                gesehen.add(os.path.join(rel_d, f))
                 s = open(os.path.join(d, f), encoding="utf-8", errors="replace").read()
                 m = re.search(r'name="manufacturer_reference"[^>]*>([^<]*)<', s)
                 if not m:
@@ -87,6 +94,7 @@ class Sammlung:
             if aufbau or not namen or "EPLAN-Schaltbild" in rel:
                 continue
             if belegt and sorted(p for _, p in belegt) == sorted(namen) and len(set(namen)) == len(namen):
+                S.datei(S.U + rel)                         # aus der Firmensammlung in den Lauf kopieren
                 self.genutzt[rel] += 1
                 return S.U + rel, {i: p for i, p in belegt}
             if klemme and lt == "terminal" and len(namen) == 2 and len(pins) >= 2:

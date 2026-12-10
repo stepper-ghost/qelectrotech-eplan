@@ -38,10 +38,11 @@ class TestEplanProjectImport : public QObject
 			const QStringList plain = EplanProjectImportDialog::arguments(
 						QStringLiteral("s.py"), QStringLiteral("p.epdz"), QStringLiteral("t.qet"),
 						false, false, false);
-			QVERIFY(plain.contains(QStringLiteral("--ohne-sammlung")));
-			QVERIFY(!EplanProjectImportDialog::arguments(
+			QVERIFY(!plain.contains(QStringLiteral("--collection")));
+			QVERIFY(!plain.contains(QStringLiteral("--ohne-sammlung")));
+			QVERIFY(EplanProjectImportDialog::arguments(
 					QStringLiteral("s.py"), QStringLiteral("p.epdz"), QStringLiteral("t.qet"),
-					false, false, true).contains(QStringLiteral("--ohne-sammlung")));
+					false, false, true).contains(QStringLiteral("--collection")));
 
 				// the box is off unless it was ticked last time, the note below it
 			QSettings().remove(QStringLiteral("eplanimport/project_collection"));

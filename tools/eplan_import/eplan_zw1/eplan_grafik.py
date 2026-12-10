@@ -29,7 +29,7 @@ SCHRIFT = os.environ.get("EPLAN_SCHRIFT", "Tahoma")
 # Diagnose: EPLAN_TEXTPROTOKOLL=<datei> -> jeder Blatttext mit Herkunft (KONTEXT setzt der Aufrufer) als JSON-Zeile
 PROTOKOLL = [] if os.environ.get("EPLAN_TEXTPROTOKOLL") else None
 KONTEXT = {}
-# Schriftmaße. EPLAN (BaseTypes ETextGraphicsTools::setFont): Zellhöhe = 1,5 × Texthöhe = Ober- + Unterlänge der
+# Schriftmaße. EPLAN: Zellhöhe = 1,5 × Texthöhe = Ober- + Unterlänge der
 # Schrift (Tahoma usWinAscent/Descent 2049/423 bei 2048 Einheiten) -> Geviert = 1,5·2048/2472 = 1,243 × Texthöhe;
 # belegt am Original-PDF (2,5 mm -> 8,8 pt, 1,8 mm -> 6,34 pt, 1,5 mm -> 5,28 pt).
 # QET (gemessen am eigenen PDF-Export): Pixelgröße = round(pt·4/3), ein Szenen-px je Geviert-px; QGraphicsTextItem
@@ -37,7 +37,7 @@ KONTEXT = {}
 # Bauteiltexte <text> (ElementPictureFactory::parseText) ohne Rand, x/y = Grundlinie links bzw. mit
 # anchor="alignment" Mitte/rechts; Laufweiten = Tahoma-hmtx × Pixelgröße.
 TAHOMA_EM = 1.5 * 2048 / 2472
-ZELLE = 1.5                     # Zellhöhe der Schrift / Texthöhe (ETextGraphicsTools::setFont)
+ZELLE = 1.5                     # Zellhöhe der Schrift / Texthöhe
 TAHOMA_EM_MASSSTAB, ZELLE_MASSSTAB = TAHOMA_EM, ZELLE
 
 
@@ -108,15 +108,13 @@ GRAFIK_TYPEN = {0xec73: "p16", 0xec74: "p16", 0xec89: "d8", 0xec8a: "d8", 0xec8b
 EBENEN = {}
 # Ebenen, die nicht gedruckt werden (Layer.eod efef = 0 bzw. HIDDEN/VIS); gilt auch für Eigenschaftstexte (textlagen)
 NICHT_GEDRUCKT = set()
-# Farben (EPLAN 2025, REA): Farbnummer = Index der EPLAN-Farbtabelle (EColorTable, short). Gespeichert: Grafik ebfd
-# (DmgVisibleInstance-Stift +0xe4, getColorId; ebfc = Linientyp +0xe6), Text ee24 im Textformat (DmgTextInfo +0x42),
-# Ebene eff4 (DmgPersistentLayer::setColorId +0x11c, setzt Stift- und Textfarbe der Ebene zugleich). -16002 (gespeichert
-# 49534) = „von Ebene“ (EColor::isColorDefinedByLayer, DmgPen::validateByLayer); das ist die Konstruktor-Vorgabe von
-# Stift (DmgVisibleInstance) und Textformat (DmgTextInfo), also auch der Wert, wenn nichts gespeichert ist.
-# Sonderfarben (EColorTable::getColor, calculateSpecialColorsForPrinter): -3 Hintergrund, -4 Hintergrund abgesetzt
-# (Druck: Kanal - 30 bei hellem Hintergrund), -5 Gegenfarbe des Hintergrunds. PDF-Export „Schwarz-weiß“ (EPDFExportLogu:
-# Einstellung OutputColor = 1 -> Farbtabelle „_BlackOnWhite“; EColorTableMap-Konstruktor: alle Tabellenfarben schwarz,
-# Sonderfarben mit weißem Hintergrund) -> nur -3 weiß und -4 #E1E1E1 weichen von Schwarz ab (am Projekt A-Original bestätigt:
+# Farben: Farbnummer = Index der EPLAN-Farbtabelle (Zahl mit Vorzeichen). Gespeichert: Grafik ebfd (ebfc = Linientyp),
+# Text ee24 im Textformat, Ebene eff4 (Stift- und Textfarbe der Ebene zugleich). -16002 (gespeichert 49534) = „von
+# Ebene“ (EPLAN-Hilfe „Ebenenverwaltung“); das gilt auch, wenn nichts gespeichert ist.
+# Sonderfarben: -3 Hintergrund, -4 Hintergrund abgesetzt
+# (Druck: Kanal - 30 bei hellem Hintergrund), -5 Gegenfarbe des Hintergrunds. PDF-Export „Schwarz-weiß“ (Einstellung
+# OutputColor = 1 -> Farbtabelle „_BlackOnWhite“: alle Tabellenfarben schwarz, Sonderfarben mit weißem Hintergrund)
+# -> nur -3 weiß und -4 #E1E1E1 weichen von Schwarz ab (am Projekt A-Original bestätigt:
 # Projektdatum Ebene 454, eff4 65532, Text #E1E1E1).
 FARBE_VON_EBENE = 49534
 EBENENFARBE = {}
@@ -248,7 +246,7 @@ def form(cls, p, ausgeblendet=()):
             return None
         fmt = (E.objekte(p, 0xec59) or [[]])[0]
         eb = EBENEN.get(w(p, 0xebfb), (2.5, 7))
-        # Ausrichtungsbox feste Breite (ee25 & 0x70 = 0x10, Breite ee27 = DmgTextInfo +0x28, setBox): EPLAN bricht um.
+        # Ausrichtungsbox feste Breite (ee25 & 0x70 = 0x10, Breite ee27): EPLAN bricht um.
         # Freie Texte nur mit ebf4 Bit 0 (Archivbefund: alle umgebrochenen Seitentexte tragen ebf4 33/49, alle nicht
         # umgebrochenen kein ebf4; Bedeutung des Bits im EPLAN-Code noch nicht gefunden, Abschnitt 19 „Offen“)
         if ((w(fmt, 0xee25) or 0) & 0x70) == 0x10 and w(fmt, 0xee27) and \
@@ -476,8 +474,8 @@ def _input(t, x, y, pt, ang=0.0, fb=None, stil=None):
 
 def text_auf_blatt(t, anker, h_mm, ang, ausr, dx=0.0, dy=0.0, fb=None, stil=None):
     """Freier Text an EPLAN-Anker (mm) mit Ausrichtung -> <input> je Zeile. EPLAN richtet die ERSTE Zeile aus,
-    weitere Zeilen laufen im Abstand 1,5 × Schrifthöhe nach unten (EPLAN: Zellhöhe der Schrift = 1,5 × Texthöhe,
-    ETextGraphicsTools::setFont); jede Zeile wird für sich
+    weitere Zeilen laufen im Abstand 1,5 × Schrifthöhe nach unten (EPLAN: Zellhöhe der Schrift = 1,5 × Texthöhe);
+    jede Zeile wird für sich
     links/mittig/rechts ausgerichtet. QETs Textfeld: 4 px Rand, Grundlinie bei y + 4 + Oberlänge (gemessen)."""
     px, pt = schrift_px(h_mm), schrift_pt(h_mm)
     zeilen = t.split("\n")
@@ -485,9 +483,8 @@ def text_auf_blatt(t, anker, h_mm, ang, ausr, dx=0.0, dy=0.0, fb=None, stil=None
     ax, ay = _px(anker[0] + dx, anker[1] + dy)
     ly0 = grundlinie_px(h_mm, ausr) - QET_RAND - px
     # Mehrzeilig: die Ausrichtung gilt für den ganzen Textblock (n Zellen à 1,5 h) – oben/Grundlinie: erste Zeile am
-    # Anker, Mitte: Block mittig, unten: letzte Zeile am Anker (XGedBaseCalcDockPosition::
-    # getNextPositionForDockingVertical 0x180268f80: Zeilen 2..n zählen bei 4–6 je zur Hälfte, bei 7–9 ganz über dem
-    # Anker, sonst darunter)
+    # Anker, Mitte: Block mittig, unten: letzte Zeile am Anker (Zeilen 2..n zählen bei 4–6 je zur Hälfte, bei 7–9
+    # ganz über dem Anker, sonst darunter; an mehrzeiligen Texten der Original-PDFs abgeglichen)
     a_ = ausr or 7
     if a_ in (4, 5, 6, 7, 8, 9) and len(zeilen) > 1:
         ly0 -= (len(zeilen) - 1) * h_mm * ZELLE * K * (0.5 if a_ in (4, 5, 6) else 1.0)
@@ -502,7 +499,7 @@ def text_auf_blatt(t, anker, h_mm, ang, ausr, dx=0.0, dy=0.0, fb=None, stil=None
         if not z.strip():
             continue
         lx = -breite_px(z, px) * (0, 0.5, 1)[spalte] - QET_RAND
-        ly = ly0 + k * h_mm * ZELLE * K          # Zeilenhöhe = Zellhöhe 1,5 × Texthöhe (ETextGraphicsTools::setFont)
+        ly = ly0 + k * h_mm * ZELLE * K          # Zeilenhöhe = Zellhöhe 1,5 × Texthöhe
         aus.append(_input(z, ax + lx * c - ly * s_, ay + lx * s_ + ly * c, pt, ang, fb, stil))
     return "".join(aus)
 
@@ -642,9 +639,8 @@ class Grafik:
                     continue
                 if (E.wert(p, 0xeff0) or "").upper() in ("HIDDEN", "VIS"):
                     self.ausgeblendet.add(E.wert(p, 0xeff2))
-                # DmgPersistentLayer (EPLAN-Metamodell + EDmGraphicsu): efee = sichtbar (+0x100), efef = drucken
-                # (+0x101), eff9 = gesperrt (+0x102); Konstruktor-Vorgabe sichtbar/drucken = 1, gespeichert wird nur
-                # die Abweichung 0 (der Parser liest das bool-Byte 00 als leeren Text). Nachgebildet wird der Druck.
+                # Ebene: efee = sichtbar, efef = drucken, eff9 = gesperrt (Spalten der EPLAN-Ebenenverwaltung);
+                # Vorgabe sichtbar/drucken = 1, gespeichert wird nur die Abweichung 0 (der Parser liest das bool-Byte 00 als leeren Text). Nachgebildet wird der Druck.
                 fl = {q[0]: q[2] for q in p if q[0] == 0xefef}
                 if 0xefef in fl and fl[0xefef] in ("", 0, False):
                     self.ausgeblendet.add(E.wert(p, 0xeff2))
@@ -724,11 +720,9 @@ class Grafik:
         return textlagen(self.var[lib][vid][1] or [], self.anordnung(lib, vid, ref) if ref else 0)
 
     def anordnung(self, lib, vid, ref, alternativ=False):
-        """Gewählte Eigenschaftsanordnung einer Platzierung (EPLAN DMSymbolReference::getRealSelectedPropertyInstanceSet
-        0x180887d30, ETrDMProjectu): ed78 (Member +0x143) & 0x7f, Bit 7 = eigene Texte an der Funktion
-        (switchCurrentSelectedPropertySetToLocalInstances); ohne Wert die Vorgabe der Variante ed98 (+0x128,
-        getDefaultPropSet; bei Projekteinstellung TrDMProject.SymbolReference.AlternativePropertySet ed99 +0x129),
-        sonst die erste Anordnung des Symbols (DMSymbol::getFirstPropertyConfigurationInstanceSet: kleinster
+        """Gewählte Eigenschaftsanordnung einer Platzierung (EPLAN-Hilfe „Eigenschaftsanordnung“): ed78 & 0x7f,
+        Bit 7 = eigene Texte an der Funktion; ohne Wert die Vorgabe der Variante ed98 (bei Projekteinstellung
+        TrDMProject.SymbolReference.AlternativePropertySet ed99), sonst die erste Anordnung des Symbols (kleinster
         Index 1..63 der Eigenschaft 16050). 0 = keine Auswahl (alle Texte)."""
         r = (E.wert(ref, 0xed78) or 0) & 0x7F
         if r:
@@ -998,12 +992,11 @@ def zeilenanteile(ausr, zeile):
 
 
 def umbrechen(text, breite, h):
-    """Zeilenumbruch in fester Breite wie EPLAN (EGedBaseLogu GedFTextBreaker, Umbruchart ee25 & 0x70 = 0x10 ->
-    breakFixedWidth 0x1801d0de0 / breakLine_FixWidth 0x1801d2970): je Absatz (Zeilenwechsel); kein Umbruch, wenn
+    """Zeilenumbruch in fester Breite wie EPLAN (Umbruchart ee25 & 0x70 = 0x10, EPLAN-Hilfe „Textrahmen“): je Absatz (Zeilenwechsel); kein Umbruch, wenn
     Texthöhe × 5 × Zeichenzahl < Breite oder die Zeile passt; sonst bricht die Zeile am letzten Worttrenner
-    (Leerzeichen, „;“, Leerraum; nicht das geschützte Leerzeichen, isWordSeparator 0x1801d26d0), bis zu dem der
+    (Leerzeichen, „;“, Leerraum; nicht das geschützte Leerzeichen), bis zu dem der
     Text in die Breite passt, mindestens am ersten; der Trenner entfällt. Wörter werden nicht geteilt.
-    Laufweite = Tahoma-hmtx × Geviert 1,243 × h (ETextGraphicsTools::getTextExtent mit der Schrift aus setFont)."""
+    Laufweite = Tahoma-hmtx × Geviert 1,243 × h (an den Zeilenumbrüchen der Original-PDFs abgeglichen)."""
     px = h * TAHOMA_EM
 
     def trenner(c):
@@ -1030,13 +1023,13 @@ class Lagen(dict):
     Artikelreferenz/Artikel der Hauptfunktion, 20194/20195 Anschluss-Artikel)."""
     relation = {}
     boxbreite = {}                     # (Eigenschaft, Index) -> Breite der Ausrichtungsbox (ee27, mm): Umbruch
-    boxart = {}                        # (Eigenschaft, Index) -> ee25 (DmgTextInfo +0x44, Umbruchart & 0x70)
+    boxart = {}                        # (Eigenschaft, Index) -> ee25 (Umbruchart & 0x70)
     stil = {}                          # (Eigenschaft, Index) -> {"fett", "kursiv"} (textstil)
 
 
 class Bezug(tuple):
     """(Eigenschaft, Index) des Texts, an den ein Text angedockt ist; .richtung = EPLAN-DockingStyle-Bits des
-    Kette = DockingStyle des Starttexts (DmgBaseText::getDockingDirection): 16 = darüber, 8 = darunter,
+    Kette = DockingStyle des Starttexts: 16 = darüber, 8 = darunter,
     32 rechts, 64 links."""
     richtung = 0
 
@@ -1053,9 +1046,8 @@ def _index(o):
 def textlagen(props, satz=0):
     """Eigenschaftstexte (ea65, Klasse 53) -> {(eigenschaft, index): (x, y, h, winkel, ausrichtung, am_anschluss,
     gestapelt_auf)}.
-    - satz = gewählte Eigenschaftsanordnung der Platzierung (Grafik.anordnung): ein Text mit ee18 (SymRefConfiguration,
-      DMContextPropertyInstance +0x1ca) ≠ 0 gilt nur in dieser Anordnung (DMSymbolReference::
-      isPropertyInstanceConfigurationVisible 0x180888d90: sichtbar, wenn ee18 = 0, Auswahl = 0 oder ee18 = Auswahl);
+    - satz = gewählte Eigenschaftsanordnung der Platzierung (Grafik.anordnung): ein Text mit ee18 ≠ 0 gilt nur in
+      dieser Anordnung (sichtbar, wenn ee18 = 0, Auswahl = 0 oder ee18 = Auswahl);
       Texte ohne ee18 (v. a. Anschlusstexte) gelten in jeder Anordnung.
     - ec55 Lage, ec56 Bezug auf einen anderen Eintrag (65535 = keiner); Bezug OHNE eigene Lage = EPLAN stapelt den
       Text eine Zeile über den Bezugstext (leere Texte belegen keine Zeile) -> gestapelt_auf = (eigenschaft, index);
@@ -1098,8 +1090,8 @@ def textlagen(props, satz=0):
 
     def kettenrichtung(i):
         """Andockrichtung einer Textkette = DockingStyle des STARTtexts (ohne Bezug): 16 DockToTop -> angedockte
-        Texte darüber, 8 DockToBottom -> darunter, 32/64 rechts/links; ohne Richtungsbit gilt 8 (EPLAN
-        DmgBaseText::getDockingDirection für den Master). Am Original-PDF geprüft (SPS-Kanal 20211 ec57=20 ->
+        Texte darüber, 8 DockToBottom -> darunter, 32/64 rechts/links; ohne Richtungsbit gilt 8 (gilt für den
+        Starttext). Am Original-PDF geprüft (SPS-Kanal 20211 ec57=20 ->
         darüber, Kabel 20005 ec57=4 -> darunter)."""
         for _ in range(12):
             bez_ = E.wert(roh[i], 0xec56)

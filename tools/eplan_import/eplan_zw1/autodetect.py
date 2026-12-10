@@ -23,12 +23,10 @@ def satzlaenge(path):
 def loeschmarke(path, rs):
     """Lage des Satzstatus-Bytes im Satz (= Satzlänge aus .eox) oder None, wenn nicht belegt.
 
-    EPLAN speichert jede Tabelle als D-ISAM-Datei (EDisam96u.dll, C-ISAM-Aufbau): Satz = Nutzdaten (Satzlänge aus
-    .eox) + 1 Statusbyte + 4 Byte. Statusbyte 0x0A = Satz gültig, 0x00 = Satz gelöscht/frei. Belege
-    (FORMATBESCHREIBUNG Abschnitt 19, Satzstatus): isDelRecUnsafe -> 0x18000d6c0 schreibt 1 Byte 0 an
-    (Satznr-1)*Satzabstand + Satzlänge und hängt die Satznummer an die Freiliste (.eox-Kopf 0x19); isRebuildFree
-    (0x18000a9c0) baut die Freiliste aus genau den Sätzen mit Statusbyte 0 neu auf; 0x180001e10 liefert nur Sätze
-    mit Statusbyte 0x0A. Gilt nur, wenn der Satzabstand aus dem .eox-Kopf stammt (sonst None, nichts gefiltert)."""
+    EPLAN speichert jede Tabelle als D-ISAM-Datei (C-ISAM-Aufbau): Satz = Nutzdaten (Satzlänge aus .eox)
+    + 1 Statusbyte + 4 Byte. Statusbyte 0x0A = Satz gültig, 0x00 = Satz gelöscht/frei (C-ISAM-Konvention; in den
+    Archiven stehen genau die Satznummern der Freiliste im .eox-Kopf 0x19 auf 0, siehe FORMATBESCHREIBUNG
+    Abschnitt 19, Satzstatus). Gilt nur, wenn der Satzabstand aus dem .eox-Kopf stammt (sonst None, nichts gefiltert)."""
     r = satzlaenge(path)
     return r - 5 if r and r == rs else None
 

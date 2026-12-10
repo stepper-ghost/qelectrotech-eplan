@@ -19,7 +19,7 @@ for f in ['Connection.eod','Function.eod','Page.eod','Location.eod','Potential.e
         else:
             tail=8 if r['mode']=='inline' else 0
             try:
-                p,nt=parse_stream(r['stream'],types,learn=True,tail=tail,budget=50000)
+                p,nt=parse_stream(r['stream'],types,learn=True,tail=tail,budget=50000,alt=klassentypen(f,r['cls']))
                 e['props']=p; st['ok' if not nt else 'ok_newtypes']+=1
                 if nt: e['newtypes']={hex(k):v for k,v in nt.items()}
             except (Fail,Budget) as ex:
